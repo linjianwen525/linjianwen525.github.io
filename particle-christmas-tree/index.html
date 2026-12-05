@@ -8,20 +8,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html, body { height:100%; background:#000; color:#fff; font-family:"Noto Serif SC", serif; overflow:hidden; }
+  html, body { height:100%; background:#000; color:#fff; font-family:"Noto Serif SC", serif; overflow:hidden; overscroll-behavior:none; }
   #app { display:grid; grid-template-columns: 340px 1fr 300px; height:100dvh; }
 
   /* ---------- code panel ---------- */
-  #codePanel { margin:18px 0 18px 18px; background:#0d1117; border:1px solid #232a35; border-radius:12px;
-    display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 40px rgba(255,95,168,.06); }
-  #codeHead { display:flex; align-items:center; gap:7px; padding:10px 14px; background:#11161f; border-bottom:1px solid #1d242f; }
+  #codePanel { margin:18px 0 18px 18px; background:rgba(13,17,23,.52); border:1px solid rgba(130,150,180,.16); border-radius:12px;
+    display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 40px rgba(255,95,168,.05); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  #codeHead { display:flex; align-items:center; gap:7px; padding:10px 14px; background:rgba(17,22,31,.45); border-bottom:1px solid rgba(130,150,180,.12); }
   .dot { width:11px; height:11px; border-radius:50%; }
   .dot.r{ background:#ff5f57; } .dot.y{ background:#febc2e; } .dot.g{ background:#28c840; }
   #fileName { margin-left:8px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13px; color:#9aa7b4; }
-  #codeBody { padding:16px 16px 16px 12px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13.5px; line-height:2.05; white-space:pre; overflow:hidden; }
+  #codeBody { padding:16px 16px 16px 12px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13.5px; line-height:2.05; white-space:pre; overflow:hidden; opacity:.82; }
   .ln { display:flex; }
-  .no { width:26px; text-align:right; margin-right:14px; color:#4b5563; user-select:none; flex:none; }
-  .k{ color:#ff6b9d; } .v{ color:#8fd3ff; } .f{ color:#d8f79a; } .s{ color:#ffe08a; } .c{ color:#7d8590; font-style:italic; } .p{ color:#e6edf3; }
+  .no { width:26px; text-align:right; margin-right:14px; color:#414a57; user-select:none; flex:none; }
+  .k{ color:#d9577f; } .v{ color:#6fa8cf; } .f{ color:#a9bf72; } .s{ color:#d9ba6a; } .c{ color:#626a75; font-style:italic; } .p{ color:#b9c2cc; }
   .cursor { display:inline-block; width:7px; height:15px; background:#e6edf3; vertical-align:-2px; animation:blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity:0; } }
 
@@ -56,17 +56,28 @@
 
   /* ---------- mobile ---------- */
   @media (max-width: 900px) {
-    #app { grid-template-columns:1fr; grid-template-rows:auto 1fr auto; }
-    #codePanel { margin:10px 10px 0; }
-    #codeBody { font-size:10.5px; line-height:1.75; padding:10px 10px 10px 6px; }
-    .no { width:18px; margin-right:8px; }
-    #blessPanel { padding:6px 20px 18px; align-items:center; text-align:center; }
-    #shareBig { align-self:center; margin-top:16px; }
-    #merry { font-size:38px; }
-    #toLine { margin-top:8px; font-size:14px; }
-    .bless { margin-top:6px; font-size:14px; }
+    #app { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr) auto; }
+    #codePanel { margin:10px 10px 0; max-height:29dvh; }
+    #codeBody { font-size:10px; line-height:1.7; padding:9px 8px 9px 4px; }
+    .no { width:16px; margin-right:7px; }
+    #stage { min-height:0; }
+    #blessPanel { padding:4px 18px 16px; align-items:center; text-align:center; }
+    #shareBig { align-self:center; margin-top:14px; }
+    #merry { font-size:36px; }
+    #toLine { margin-top:6px; font-size:14px; }
+    .bless { margin-top:5px; font-size:13.5px; }
     #controls { top:8px; right:8px; }
+    .btn { font-size:12px; padding:6px 11px; }
     #hint { display:none; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #app { grid-template-columns:250px 1fr 230px; grid-template-rows:1fr; }
+    #codePanel { margin:10px 0 10px 10px; max-height:none; }
+    #codeBody { font-size:10px; line-height:1.7; }
+    #blessPanel { align-items:flex-start; text-align:left; padding:12px 12px 12px 0; }
+    #shareBig { align-self:flex-start; }
+    #merry { font-size:32px; }
+    .bless { font-size:12.5px; }
   }
 </style>
 </head>
@@ -119,7 +130,8 @@
   const lerp = (a, b, t) => a + (b - a) * t;
 
   /* ---------------- particles ---------------- */
-  const TREE_N = 1350, RIB_N = 340, HEART_N = 170, DUST_N = 240, STAR_N = 150;
+  const Q = (Math.min(window.innerWidth, window.innerHeight) < 560 || window.innerWidth < 760) ? 0.6 : 1; // fewer particles on phones
+  const TREE_N = Math.floor(1350 * Q), RIB_N = Math.floor(340 * Q), HEART_N = Math.floor(170 * Q), DUST_N = Math.floor(240 * Q), STAR_N = Math.floor(150 * Q);
   const palette = ['#ffffff', '#fff5fa', '#ffe9f4', '#ffd3e8', '#ffc7e0'];
   const tree = [], ribbon = [], heart = [], dust = [], stars = [];
 
