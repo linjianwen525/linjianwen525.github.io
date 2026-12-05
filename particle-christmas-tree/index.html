@@ -384,17 +384,26 @@
     }
     musicTimer = setTimeout(schedule, 120);
   }
-  function startMusic() {
-    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
-    if (musicTimer) return;
+  function ensureScheduler() {
+    if (!musicOn || !actx || actx.state !== 'running' || musicTimer) return;
     nextTime = actx.currentTime + 0.06; schedule();
+  }
+  function startMusic() {
+    if (!musicOn) return;
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+    if (actx.state === 'suspended') {
+      const p = actx.resume();
+      if (p && typeof p.then === 'function') p.then(ensureScheduler).catch(() => {});
+    }
+    ensureScheduler();
   }
   const musicBtn = document.getElementById('musicBtn');
   function reflectMusic() { musicBtn.textContent = musicOn ? '🎶 音乐开' : '🎵 音乐关'; }
-  // default ON: try immediately; browsers that block autoplay start it on first tap anywhere
+  // default ON: try immediately; where autoplay is blocked, the first tap/click anywhere starts it
   startMusic(); reflectMusic();
-  window.addEventListener('pointerdown', () => { if (musicOn) startMusic(); }, { once: false });
+  ['pointerdown', 'touchend', 'click'].forEach(ev =>
+    window.addEventListener(ev, () => { if (musicOn) startMusic(); }, { passive: true }));
+  document.addEventListener('WeixinJSBridgeReady', () => { if (musicOn) startMusic(); }, false);
   musicBtn.addEventListener('click', e => {
     e.stopPropagation();
     musicOn = !musicOn;
