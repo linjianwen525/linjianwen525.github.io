@@ -46,6 +46,13 @@
   .bless.show { opacity:1; transform:none; }
   [contenteditable] { outline:none; border-bottom:1px dashed rgba(255,150,195,.0); transition:border-color .3s; }
   [contenteditable]:hover, [contenteditable]:focus { border-bottom-color:rgba(255,150,195,.55); }
+  #shareBig { margin-top:26px; align-self:flex-start; font-family:inherit; font-size:15px; letter-spacing:1px; color:#fff;
+    background:linear-gradient(135deg,#ff5fa8,#ff8fbe); border:none; padding:12px 26px; border-radius:999px; cursor:pointer;
+    box-shadow:0 0 22px rgba(255,95,168,.45); opacity:0; transform:translateY(12px) scale(.95); pointer-events:none;
+    transition:opacity .8s ease, transform .8s ease; }
+  #shareBig.show { opacity:1; transform:none; pointer-events:auto; animation:pulse 2.2s ease-in-out infinite; }
+  #shareBig:active { transform:scale(.96); }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 18px rgba(255,95,168,.4); } 50% { box-shadow:0 0 34px rgba(255,95,168,.75); } }
 
   /* ---------- mobile ---------- */
   @media (max-width: 900px) {
@@ -54,6 +61,7 @@
     #codeBody { font-size:10.5px; line-height:1.75; padding:10px 10px 10px 6px; }
     .no { width:18px; margin-right:8px; }
     #blessPanel { padding:6px 20px 18px; align-items:center; text-align:center; }
+    #shareBig { align-self:center; margin-top:16px; }
     #merry { font-size:38px; }
     #toLine { margin-top:8px; font-size:14px; }
     .bless { margin-top:6px; font-size:14px; }
@@ -87,6 +95,7 @@
     <div class="bless" contenteditable="true" spellcheck="false">在无法预料的未来里，</div>
     <div class="bless" contenteditable="true" spellcheck="false">我们平安就好。</div>
     <div class="bless" contenteditable="true" spellcheck="false">祝眉目舒展，顺问冬安。</div>
+    <button id="shareBig">📤 转发给朋友</button>
   </section>
 </div>
 
@@ -377,6 +386,7 @@
     document.getElementById('merry').classList.toggle('show', t > PH.merry);
     document.getElementById('toLine').classList.toggle('show', t > PH.bless);
     document.querySelectorAll('.bless').forEach((el, i) => el.classList.toggle('show', t > PH.bless + 0.4 + i * 0.55));
+    document.getElementById('shareBig').classList.toggle('show', t > PH.bless + 2.9);
     requestAnimationFrame(typeLoop);
   }
   requestAnimationFrame(typeLoop);
@@ -445,8 +455,7 @@
   }
   toNameEl.addEventListener('input', syncNameToUrl);
   toNameEl.addEventListener('blur', syncNameToUrl);
-  const shareBtn = document.getElementById('shareBtn');
-  shareBtn.addEventListener('click', async () => {
+  async function doShare(btn, label) {
     syncNameToUrl();
     const url = location.href;
     if (navigator.share) {
@@ -454,12 +463,16 @@
     }
     try {
       await navigator.clipboard.writeText(url);
-      shareBtn.textContent = '✅ 链接已复制，去发给朋友吧';
+      btn.textContent = '✅ 链接已复制，去发给朋友吧';
     } catch (e) {
-      shareBtn.textContent = '复制地址栏链接发给朋友';
+      btn.textContent = '复制地址栏链接发给朋友';
     }
-    setTimeout(() => shareBtn.textContent = '📤 发给朋友', 2600);
-  });
+    setTimeout(() => btn.textContent = label, 2600);
+  }
+  const shareBtn = document.getElementById('shareBtn');
+  shareBtn.addEventListener('click', () => doShare(shareBtn, '📤 发给朋友'));
+  const shareBig = document.getElementById('shareBig');
+  shareBig.addEventListener('click', () => doShare(shareBig, '📤 转发给朋友'));
 
   /* ---------------- replay ---------------- */
   document.getElementById('replayBtn').addEventListener('click', () => {
