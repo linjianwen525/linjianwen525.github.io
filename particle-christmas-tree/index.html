@@ -93,6 +93,7 @@
       <input id="shareUrl" type="text" readonly>
       <button id="copyBtn" type="button">复制链接</button>
       <div class="shareTip">复制后粘贴发给朋友，对方打开就是你写的名字</div>
+      <div class="shareTip" id="wxTip" style="display:none">微信里想选人：点「复制链接」→ 打开好友的聊天 → 粘贴发送；用微信右上角「···」转发，改的名字不会跟着变。</div>
     </div>
   </section>
 </div>
@@ -419,9 +420,21 @@
   }
   toNameEl.addEventListener('input', syncNameToUrl);
   toNameEl.addEventListener('blur', syncNameToUrl);
+  const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
   async function doShare(btn, label) {
     syncNameToUrl();
     const url = location.href;
+    if (isWeChat) {
+      const box = document.getElementById('shareBox');
+      document.getElementById('shareUrl').value = url;
+      document.getElementById('wxTip').style.display = 'block';
+      box.classList.add('show');
+      let copied = false;
+      try { await navigator.clipboard.writeText(url); copied = true; } catch (e) { /* manual copy below */ }
+      btn.textContent = copied ? '✅ 已复制，去好友聊天粘贴发送' : '👇 点「复制链接」再去聊天粘贴';
+      setTimeout(() => btn.textContent = label, 3200);
+      return;
+    }
     if (navigator.share) {
       try { await navigator.share({ title: document.title, text: '送你一棵粒子圣诞树 🎄', url }); return; } catch (e) { /* fall through */ }
     }
