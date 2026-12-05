@@ -72,10 +72,11 @@
   <section id="stage">
     <canvas id="cv"></canvas>
     <div id="controls">
+      <button class="btn" id="shareBtn">📤 发给朋友</button>
       <button class="btn" id="musicBtn">🎶 音乐开</button>
       <button class="btn" id="replayBtn">🔁 再放一遍</button>
     </div>
-    <div id="hint">点 一 下 圣 诞 树 试 试</div>
+    <div id="hint">点 树 有 光 花 · 改 好 名 字 点 右 上 角 发 给 朋 友</div>
   </section>
 
   <section id="blessPanel">
@@ -429,6 +430,35 @@
     if (musicOn) startMusic();
     else { clearTimeout(musicTimer); musicTimer = null; if (actx) actx.suspend(); }
     reflectMusic();
+  });
+
+  /* ---------------- name in link: edit -> URL updates -> recipient sees it ---------------- */
+  const toNameEl = document.getElementById('toName');
+  const params = new URLSearchParams(location.search);
+  const toParam = params.get('to');
+  if (toParam) toNameEl.textContent = toParam.slice(0, 20);
+  function syncNameToUrl() {
+    const name = toNameEl.textContent.trim().slice(0, 20);
+    const u = new URL(location.href);
+    if (name && name !== '亲爱的你') u.searchParams.set('to', name); else u.searchParams.delete('to');
+    history.replaceState(null, '', u);
+  }
+  toNameEl.addEventListener('input', syncNameToUrl);
+  toNameEl.addEventListener('blur', syncNameToUrl);
+  const shareBtn = document.getElementById('shareBtn');
+  shareBtn.addEventListener('click', async () => {
+    syncNameToUrl();
+    const url = location.href;
+    if (navigator.share) {
+      try { await navigator.share({ title: '粒子圣诞树', text: '送你一棵粒子圣诞树 🎄', url }); return; } catch (e) { /* fall through to copy */ }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      shareBtn.textContent = '✅ 链接已复制，去发给朋友吧';
+    } catch (e) {
+      shareBtn.textContent = '复制地址栏链接发给朋友';
+    }
+    setTimeout(() => shareBtn.textContent = '📤 发给朋友', 2600);
   });
 
   /* ---------------- replay ---------------- */
