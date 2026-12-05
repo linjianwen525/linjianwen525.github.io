@@ -9,21 +9,7 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { height:100%; background:#000; color:#fff; font-family:"Noto Serif SC", serif; overflow:hidden; overscroll-behavior:none; }
-  #app { display:grid; grid-template-columns: 340px 1fr 300px; height:100dvh; }
-
-  /* ---------- code panel ---------- */
-  #codePanel { margin:18px 0 18px 18px; background:rgba(13,17,23,.52); border:1px solid rgba(130,150,180,.16); border-radius:12px;
-    display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 40px rgba(255,95,168,.05); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
-  #codeHead { display:flex; align-items:center; gap:7px; padding:10px 14px; background:rgba(17,22,31,.45); border-bottom:1px solid rgba(130,150,180,.12); }
-  .dot { width:11px; height:11px; border-radius:50%; }
-  .dot.r{ background:#ff5f57; } .dot.y{ background:#febc2e; } .dot.g{ background:#28c840; }
-  #fileName { margin-left:8px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13px; color:#9aa7b4; }
-  #codeBody { padding:16px 16px 16px 12px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13.5px; line-height:2.05; white-space:pre; overflow:hidden; opacity:.82; }
-  .ln { display:flex; }
-  .no { width:26px; text-align:right; margin-right:14px; color:#414a57; user-select:none; flex:none; }
-  .k{ color:#d9577f; } .v{ color:#6fa8cf; } .f{ color:#a9bf72; } .s{ color:#d9ba6a; } .c{ color:#626a75; font-style:italic; } .p{ color:#b9c2cc; }
-  .cursor { display:inline-block; width:7px; height:15px; background:#e6edf3; vertical-align:-2px; animation:blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity:0; } }
+  #app { display:grid; grid-template-columns: 1fr 320px; height:100dvh; }
 
   /* ---------- stage ---------- */
   #stage { position:relative; }
@@ -53,13 +39,15 @@
   #shareBig.show { opacity:1; transform:none; pointer-events:auto; animation:pulse 2.2s ease-in-out infinite; }
   #shareBig:active { transform:scale(.96); }
   @keyframes pulse { 0%,100% { box-shadow:0 0 18px rgba(255,95,168,.4); } 50% { box-shadow:0 0 34px rgba(255,95,168,.75); } }
+  #shareBox { display:none; margin-top:14px; width:100%; max-width:320px; }
+  #shareBox.show { display:block; }
+  #shareUrl { width:100%; font-size:12px; color:#ffd9ea; background:rgba(255,255,255,.07); border:1px solid rgba(255,95,168,.35); border-radius:8px; padding:8px 10px; }
+  #copyBtn { margin-top:8px; font-family:inherit; font-size:13px; color:#fff; background:rgba(255,95,168,.25); border:1px solid rgba(255,95,168,.55); padding:7px 16px; border-radius:999px; cursor:pointer; }
+  .shareTip { margin-top:7px; font-size:12px; color:rgba(255,255,255,.55); line-height:1.5; }
 
   /* ---------- mobile ---------- */
   @media (max-width: 900px) {
-    #app { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr) auto; }
-    #codePanel { margin:10px 10px 0; max-height:29dvh; }
-    #codeBody { font-size:10px; line-height:1.7; padding:9px 8px 9px 4px; }
-    .no { width:16px; margin-right:7px; }
+    #app { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; }
     #stage { min-height:0; }
     #blessPanel { padding:4px 18px 16px; align-items:center; text-align:center; }
     #shareBig { align-self:center; margin-top:14px; }
@@ -71,9 +59,7 @@
     #hint { display:none; }
   }
   @media (max-height: 500px) and (orientation: landscape) {
-    #app { grid-template-columns:250px 1fr 230px; grid-template-rows:1fr; }
-    #codePanel { margin:10px 0 10px 10px; max-height:none; }
-    #codeBody { font-size:10px; line-height:1.7; }
+    #app { grid-template-columns:1fr 240px; grid-template-rows:1fr; }
     #blessPanel { align-items:flex-start; text-align:left; padding:12px 12px 12px 0; }
     #shareBig { align-self:flex-start; }
     #merry { font-size:32px; }
@@ -83,10 +69,6 @@
 </head>
 <body>
 <div id="app">
-  <section id="codePanel">
-    <div id="codeHead"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span id="fileName">noel.js</span></div>
-    <div id="codeBody"></div>
-  </section>
 
   <section id="stage">
     <canvas id="cv"></canvas>
@@ -107,6 +89,11 @@
     <div class="bless" contenteditable="true" spellcheck="false">我们平安就好。</div>
     <div class="bless" contenteditable="true" spellcheck="false">祝眉目舒展，顺问冬安。</div>
     <button id="shareBig">📤 转发给朋友</button>
+    <div id="shareBox">
+      <input id="shareUrl" type="text" readonly>
+      <button id="copyBtn" type="button">复制链接</button>
+      <div class="shareTip">复制后粘贴发给朋友，对方打开就是你写的名字</div>
+    </div>
   </section>
 </div>
 
@@ -353,55 +340,16 @@
     spawnBurst(e.clientX - r.left, e.clientY - r.top, 46);
   });
 
-  /* ---------------- code typing ---------------- */
-  const LINES = [
-    { at: 0.3, tok: [['// Christmas Eve', 'c']] },
-    { at: 1.0, tok: [['const ', 'k'], ['tree ', 'v'], ['= ', 'p'], ['new ', 'k'], ['Pine', 'f'], ['();', 'p']] },
-    { at: 1.6, tok: [['const ', 'k'], ['light ', 'v'], ['= ', 'p'], ['gift.', 'p'], ['open', 'f'], ['();', 'p']] },
-    { at: 2.5, tok: [['await ', 'k'], ['light.', 'v'], ['spiral', 'f'], ['();', 'p']] },
-    { at: 3.3, tok: [['const ', 'k'], ['dust ', 'v'], ['= ', 'p'], ['light.', 'v'], ['scatter', 'f'], ['();', 'p']] },
-    { at: 4.5, tok: [['await ', 'k'], ['dust.', 'v'], ['gather', 'f'], ['();', 'p']] },
-    { at: 7.4, tok: [['tree.', 'v'], ['formFrom', 'f'], ['(dust);', 'p']] },
-    { at: 8.8, tok: [['await ', 'k'], ['dust.', 'v'], ['trace', 'f'], ['(ribbon);', 'p']] },
-    { at: 11.3, tok: [['tree.tip = ', 'p'], ['heart', 'f'], ['(dust);', 'p']] },
-    { at: 12.5, tok: [['write', 'f'], ['(', 'p'], ['"Merry Christmas"', 's'], [');', 'p']] },
-  ];
-  const codeBody = document.getElementById('codeBody');
-  let lineEls = [];
-  function buildCode() {
-    codeBody.innerHTML = ''; lineEls = [];
-    LINES.forEach((L, i) => {
-      const div = document.createElement('div'); div.className = 'ln';
-      const no = document.createElement('span'); no.className = 'no'; no.textContent = i + 1;
-      const code = document.createElement('span');
-      div.appendChild(no); div.appendChild(code); codeBody.appendChild(div);
-      lineEls.push(code);
-    });
-  }
-  buildCode();
-  const CPS = 26; // chars per second
-  function typeLoop() {
+  /* ---------------- text reveals ---------------- */
+  function revealLoop() {
     const t = now();
-    LINES.forEach((L, i) => {
-      const full = L.tok.map(x => x[0]).join('');
-      const shown = Math.max(0, Math.min(full.length, Math.floor((t - L.at) * CPS)));
-      let html = '', left = shown;
-      for (const [txt, cls] of L.tok) {
-        if (left <= 0) break;
-        const part = txt.slice(0, left); left -= txt.length;
-        html += `<span class="${cls}">${part.replace(/</g, '&lt;')}</span>`;
-      }
-      const isCurrent = shown > 0 && shown < full.length;
-      lineEls[i].innerHTML = html + (isCurrent ? '<span class="cursor"></span>' : '');
-    });
-    // text reveals
     document.getElementById('merry').classList.toggle('show', t > PH.merry);
     document.getElementById('toLine').classList.toggle('show', t > PH.bless);
     document.querySelectorAll('.bless').forEach((el, i) => el.classList.toggle('show', t > PH.bless + 0.4 + i * 0.55));
     document.getElementById('shareBig').classList.toggle('show', t > PH.bless + 2.9);
-    requestAnimationFrame(typeLoop);
+    requestAnimationFrame(revealLoop);
   }
-  requestAnimationFrame(typeLoop);
+  requestAnimationFrame(revealLoop);
 
   /* ---------------- music (music-box Jingle Bells, default ON) ---------------- */
   const NOTE = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25 };
@@ -461,9 +409,13 @@
   if (toParam) toNameEl.textContent = toParam.slice(0, 20);
   function syncNameToUrl() {
     const name = toNameEl.textContent.trim().slice(0, 20);
-    const u = new URL(location.href);
-    if (name && name !== '亲爱的你') u.searchParams.set('to', name); else u.searchParams.delete('to');
-    history.replaceState(null, '', u);
+    document.title = name && name !== '亲爱的你' ? name + '，送你一棵粒子圣诞树' : '粒子圣诞树 · Merry Christmas';
+    try {
+      const u = new URL(location.href);
+      if (name && name !== '亲爱的你') u.searchParams.set('to', name); else u.searchParams.delete('to');
+      history.replaceState(null, '', u);
+    } catch (e) { /* file:// or sandboxed preview: share box still carries the name */ }
+    return name;
   }
   toNameEl.addEventListener('input', syncNameToUrl);
   toNameEl.addEventListener('blur', syncNameToUrl);
@@ -471,16 +423,30 @@
     syncNameToUrl();
     const url = location.href;
     if (navigator.share) {
-      try { await navigator.share({ title: '粒子圣诞树', text: '送你一棵粒子圣诞树 🎄', url }); return; } catch (e) { /* fall through to copy */ }
+      try { await navigator.share({ title: document.title, text: '送你一棵粒子圣诞树 🎄', url }); return; } catch (e) { /* fall through */ }
     }
-    try {
-      await navigator.clipboard.writeText(url);
+    let copied = false;
+    try { await navigator.clipboard.writeText(url); copied = true; } catch (e) { /* fall through */ }
+    if (copied) {
       btn.textContent = '✅ 链接已复制，去发给朋友吧';
-    } catch (e) {
-      btn.textContent = '复制地址栏链接发给朋友';
+      setTimeout(() => btn.textContent = label, 2600);
+    } else {
+      const box = document.getElementById('shareBox');
+      document.getElementById('shareUrl').value = url;
+      box.classList.add('show');
+      btn.textContent = '👇 点下面「复制链接」';
+      setTimeout(() => btn.textContent = label, 2600);
     }
-    setTimeout(() => btn.textContent = label, 2600);
   }
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    const inp = document.getElementById('shareUrl');
+    inp.focus(); inp.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    const cb = document.getElementById('copyBtn');
+    cb.textContent = ok ? '✅ 已复制，去发给朋友吧' : '长按上面链接全选复制';
+    setTimeout(() => cb.textContent = '复制链接', 2600);
+  });
   const shareBtn = document.getElementById('shareBtn');
   shareBtn.addEventListener('click', () => doShare(shareBtn, '📤 发给朋友'));
   const shareBig = document.getElementById('shareBig');
@@ -488,7 +454,7 @@
 
   /* ---------------- replay ---------------- */
   document.getElementById('replayBtn').addEventListener('click', () => {
-    startT = performance.now(); bursts.length = 0; buildCode();
+    startT = performance.now(); bursts.length = 0;
   });
 })();
 </script>
