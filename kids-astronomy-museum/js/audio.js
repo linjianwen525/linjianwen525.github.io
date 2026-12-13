@@ -1,288 +1,281 @@
 /**
- * 奇妙太空站 · 正规温柔普通话播音引擎 + 合成互动音效
- * 优先播放预合成的专业温柔女播音员神经网络离线录音 (assets/voice/*.mp3)
- * 同时内置柔和标准普通话系统语音平滑兜底，100% 适配科技馆离线触屏一体机
+ * 摸摸科学岛 · 双轨音频引擎
+ * 轨道 A 讲解轨：预录 mp3 优先，系统语音兜底。防抖规则——
+ *   同一句 900ms 内重复触发直接忽略；新讲解打断旧讲解（代次令牌，
+ *   旧 play() 的迟到 rejection 不再误触发 TTS 兜底，避免双声叠播）。
+ * 轨道 B 音效轨：合成音（点按、音阶、抚摸音高、昼夜声景、火箭轰鸣），
+ *   与讲解轨互不打断；同类音效限频；讲解播放时声景自动压低（ducking）。
  */
 const SpaceAudio = (() => {
   let ctx = null;
+  let master = null;      // 音效轨总增益
+  let sfxGain = null;
+  let sceneGain = null;   // 声景增益（可被讲解 duck）
   let enabled = true;
-  let lastKeyOrText = "welcome_enter";
-  let lastDisplayText = "欢迎来到奇妙太空站。我是你的太空向导星宝，请轻轻点击屏幕上的卡片，我们一起去探索神奇的宇宙吧。";
+
+  // ---- 轨道 A 状态 ----
+  const player = new Audio();
+  player.preload = "auto";
+  let narrationGen = 0;
+  let lastKey = "";
+  let lastSpeakAt = 0;
+  let lastDisplayText = "欢迎来到深空展厅。选择一间展厅，我们从那里开始。";
   let preferredVoice = null;
   let speakingTimer = null;
-  const audioPlayer = new Audio();
-  audioPlayer.preload = "auto";
+  let narrating = false;
 
   function ensureContext() {
     if (!ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) ctx = new AudioCtx();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+      sfxGain = ctx.createGain(); sfxGain.gain.value = 1; sfxGain.connect(master);
+      sceneGain = ctx.createGain(); sceneGain.gain.value = 0; sceneGain.connect(master);
     }
-    if (ctx && ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
-    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
   }
 
   function loadVoices() {
     if (!("speechSynthesis" in window)) return;
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices || !voices.length) return;
-    // 严格排除搞怪/机械音色，挑选端庄温柔的标准普通话女声作为兜底
-    const zhVoices = voices.filter(
-      (v) => /zh/i.test(v.lang) && !/Eddy|Flo|Rocko|Reed|Shelley|Grandma|Grandpa/i.test(v.name)
-    );
+    const voices = window.speechSynthesis.getVoices() || [];
+    const zh = voices.filter((v) => /zh/i.test(v.lang) &&
+      !/Eddy|Flo|Rocko|Reed|Shelley|Grandma|Grandpa/i.test(v.name));
     preferredVoice =
-      zhVoices.find((v) => /Xiaoxiao|Xiaoyi|Tingting|Ting-Ting/i.test(v.name) && /Premium|Enhanced/i.test(v.name)) ||
-      zhVoices.find((v) => /Xiaoxiao|Xiaoyi|Tingting|Ting-Ting/i.test(v.name)) ||
-      zhVoices.find((v) => v.lang === "zh-CN") ||
-      zhVoices[0] ||
-      null;
+      zh.find((v) => /Xiaoxiao|Xiaoyi|Tingting|Ting-Ting/i.test(v.name)) ||
+      zh.find((v) => v.lang === "zh-CN") || zh[0] || null;
   }
-
   if ("speechSynthesis" in window) {
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
   }
 
-  function setSpeakingUI(isSpeaking) {
+  function setSpeakingUI(on) {
+    narrating = on;
     const avatar = document.getElementById("mascot-btn");
     const wave = document.getElementById("speech-wave");
-    if (avatar) avatar.classList.toggle("speaking", isSpeaking);
-    if (wave) wave.classList.toggle("active", isSpeaking);
+    if (avatar) avatar.classList.toggle("speaking", on);
+    if (wave) wave.classList.toggle("active", on);
+    duckScene(on);
+  }
+  function duckScene(on) {
+    if (!ctx || !sceneGain) return;
+    const target = on ? sceneLevel * 0.25 : sceneLevel;
+    sceneGain.gain.cancelScheduledValues(ctx.currentTime);
+    sceneGain.gain.linearRampToValueAtTime(enabled ? target : 0, ctx.currentTime + 0.35);
   }
 
-  audioPlayer.addEventListener("playing", () => setSpeakingUI(true));
-  audioPlayer.addEventListener("ended", () => setSpeakingUI(false));
-  audioPlayer.addEventListener("pause", () => setSpeakingUI(false));
+  player.addEventListener("playing", () => setSpeakingUI(true));
+  player.addEventListener("ended", () => setSpeakingUI(false));
+  player.addEventListener("pause", () => { if (player.ended) setSpeakingUI(false); });
 
-  function fallbackWebSpeech(text) {
-    if (!("speechSynthesis" in window)) {
-      setSpeakingUI(false);
-      return;
-    }
+  function resolve(keyOrText) {
+    const m = typeof SpaceVoiceManifest !== "undefined" ? SpaceVoiceManifest : null;
+    if (m && m.byKey && m.byKey[keyOrText])
+      return { src: m.byKey[keyOrText], text: (m.texts && m.texts[keyOrText]) || keyOrText };
+    if (m && m.byText && m.byText[keyOrText])
+      return { src: m.byText[keyOrText], text: keyOrText };
+    return { src: null, text: keyOrText };
+  }
+
+  function fallbackTTS(text, gen) {
+    if (gen !== narrationGen) return;
+    if (!("speechSynthesis" in window)) { setSpeakingUI(false); return; }
     try {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "zh-CN";
-      if (preferredVoice) utter.voice = preferredVoice;
-      // 正规温柔播音腔参数：自然中音调(1.0) + 舒缓亲切语速(0.90)
-      utter.rate = 0.9;
-      utter.pitch = 1.0;
-      utter.volume = 1.0;
-
-      utter.onstart = () => setSpeakingUI(true);
-      utter.onend = () => setSpeakingUI(false);
-      utter.onerror = () => setSpeakingUI(false);
-
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      if (preferredVoice) u.voice = preferredVoice;
+      u.rate = 0.92; u.pitch = 1.0;
+      u.onstart = () => { if (gen === narrationGen) setSpeakingUI(true); };
+      u.onend = u.onerror = () => { if (gen === narrationGen) setSpeakingUI(false); };
       setSpeakingUI(true);
-      window.speechSynthesis.speak(utter);
-      speakingTimer = setTimeout(() => setSpeakingUI(false), Math.max(2600, text.length * 290));
-    } catch (e) {
-      setSpeakingUI(false);
-    }
-  }
-
-  function resolveVoiceItem(keyOrText, overrideText) {
-    const manifest = typeof SpaceVoiceManifest !== "undefined" ? SpaceVoiceManifest : null;
-    if (manifest) {
-      if (manifest.byKey && manifest.byKey[keyOrText]) {
-        return {
-          src: manifest.byKey[keyOrText],
-          text: overrideText || manifest.texts[keyOrText] || keyOrText,
-        };
-      }
-      if (manifest.byText && manifest.byText[keyOrText]) {
-        return {
-          src: manifest.byText[keyOrText],
-          text: overrideText || keyOrText,
-        };
-      }
-    }
-    return { src: null, text: overrideText || keyOrText };
+      window.speechSynthesis.speak(u);
+      clearTimeout(speakingTimer);
+      speakingTimer = setTimeout(() => { if (gen === narrationGen) setSpeakingUI(false); },
+        Math.max(2600, text.length * 300));
+    } catch (e) { setSpeakingUI(false); }
   }
 
   /**
-   * 播报温柔正规播音语音并同步底部字幕
-   * @param {string} keyOrText 语音清单键名（如 "planet_earth_intro"）或直接文本
-   * @param {boolean} forceReplay 是否由“重播”按钮强制触发
+   * 讲解轨播报。opts.force 绕过防抖（重播按钮用）。
+   * 字幕永远即时更新；声音防抖只拦重复触发，不拦新内容。
    */
-  function speak(keyOrText, forceReplay = false) {
-    const resolved = resolveVoiceItem(keyOrText);
-    if (keyOrText) {
-      lastKeyOrText = keyOrText;
-      lastDisplayText = resolved.text;
-      const el = document.getElementById("speech-text");
-      if (el) el.textContent = resolved.text;
-    }
+  function speak(keyOrText, opts = {}) {
+    if (!keyOrText) return;
+    const now = performance.now();
+    const resolved = resolve(keyOrText);
+    const el = document.getElementById("speech-text");
+    if (el) el.textContent = resolved.text;
+    lastDisplayText = resolved.text;
 
-    if (!enabled && !forceReplay) return;
+    if (!opts.force && keyOrText === lastKey && now - lastSpeakAt < 900) return; // 防抖
+    lastKey = keyOrText; lastSpeakAt = now;
+    if (!enabled && !opts.force) return;
 
-    stopSpeech();
+    const gen = ++narrationGen;
+    clearTimeout(speakingTimer);
+    try { player.pause(); } catch (e) {}
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 
     if (resolved.src) {
-      audioPlayer.src = resolved.src;
-      audioPlayer.currentTime = 0;
-      const playPromise = audioPlayer.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          fallbackWebSpeech(resolved.text);
-        });
-      }
-      return;
+      player.src = resolved.src;
+      try { player.currentTime = 0; } catch (e) {}
+      const p = player.play();
+      if (p && p.catch) p.catch(() => { if (gen === narrationGen) fallbackTTS(resolved.text, gen); });
+    } else {
+      fallbackTTS(resolved.text, gen);
     }
-
-    fallbackWebSpeech(resolved.text);
   }
 
-  function replay() {
-    playPop();
-    speak(lastKeyOrText, true);
-  }
+  function replay() { playPop(); speak(lastKey || "welcome_enter", { force: true }); }
 
   function stopSpeech() {
+    narrationGen++;
+    lastKey = "";
     clearTimeout(speakingTimer);
-    try {
-      audioPlayer.pause();
-      audioPlayer.currentTime = 0;
-    } catch (e) {}
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    try { player.pause(); player.currentTime = 0; } catch (e) {}
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setSpeakingUI(false);
+  }
+
+  // ---- 轨道 B：合成音效（限频，互不打断讲解） ----
+  const lastSfxAt = {};
+  function sfxAllowed(kind, minGap) {
+    const now = performance.now();
+    if (lastSfxAt[kind] && now - lastSfxAt[kind] < minGap) return false;
+    lastSfxAt[kind] = now;
+    return true;
+  }
+  function tone(freqStart, freqEnd, dur = 0.16, type = "sine", peak = 0.14, dest) {
+    if (!enabled || !ensureContext()) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(20, freqStart), t);
+    if (freqEnd !== freqStart)
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t + dur);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g); g.connect(dest || sfxGain);
+    osc.start(t); osc.stop(t + dur + 0.03);
+  }
+
+  const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+  function playPop() { if (sfxAllowed("pop", 60)) tone(440, 680, 0.1, "sine", 0.12); }
+  function playBoing() {
+    if (!sfxAllowed("boing", 120) || !enabled || !ensureContext()) return;
+    const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(500, t + 0.13);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.24);
+    osc.frequency.exponentialRampToValueAtTime(450, t + 0.33);
+    g.gain.setValueAtTime(0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    osc.connect(g); g.connect(sfxGain); osc.start(t); osc.stop(t + 0.37);
+  }
+  /** 音阶第 step 级（星座逐星、庆祝） */
+  function playNote(step = 0) {
+    const f = SCALE[Math.max(0, Math.min(SCALE.length - 1, step))];
+    tone(f, f, 0.42, "triangle", 0.16);
+    tone(f * 2, f * 2, 0.3, "sine", 0.05);
+  }
+  function playSparkle(step = 0) { if (sfxAllowed("sparkle", 70)) playNote(step % SCALE.length); }
+  function playBeep(high = false) { tone(high ? 880 : 520, high ? 880 : 520, high ? 0.3 : 0.16, "sine", 0.13); }
+  function playFanfare() {
+    if (!sfxAllowed("fanfare", 400)) return;
+    [0, 2, 4, 7].forEach((s, i) => setTimeout(() => playNote(s), i * 115));
+  }
+  function playWhoosh() { if (sfxAllowed("whoosh", 150)) tone(240, 640, 0.26, "sine", 0.1); }
+
+  /**
+   * 指尖抚摸音高映射：ratio 0=星球顶部（高音）…1=底部（低音），
+   * 量化到五声音阶避免刺耳；speed 0..1 控制音量。限频 55ms。
+   */
+  const PENTA = [880, 783.99, 659.25, 587.33, 523.25, 440, 392, 329.63, 293.66, 261.63];
+  let lastPentaIdx = -1;
+  function playStroke(ratio, speed = 0.5) {
+    if (!sfxAllowed("stroke", 55)) return;
+    const idx = Math.max(0, Math.min(PENTA.length - 1, Math.round(ratio * (PENTA.length - 1))));
+    if (idx === lastPentaIdx && speed < 0.25) return;
+    lastPentaIdx = idx;
+    tone(PENTA[idx], PENTA[idx], 0.34, "sine", 0.05 + Math.min(0.11, speed * 0.12));
+  }
+  function resetStroke() { lastPentaIdx = -1; }
+
+  // ---- 昼夜声景：白天鸟鸣 / 夜晚虫鸣，合成生成，可交叉淡化 ----
+  let sceneLevel = 0;        // 当前目标电平（ducking 基准）
+  let sceneTimer = null;
+  let sceneMode = null;      // 'day' | 'night' | null
+  function sceneChirp() {
+    if (!ctx || !sceneMode) return;
+    if (sceneMode === "day") {
+      const base = 2400 + Math.random() * 1400;
+      tone(base, base * 1.35, 0.09, "sine", 0.05, sceneGain);
+      setTimeout(() => sceneMode === "day" && tone(base * 1.2, base * 0.9, 0.08, "sine", 0.04, sceneGain), 130);
+      sceneTimer = setTimeout(sceneChirp, 700 + Math.random() * 1600);
+    } else {
+      // 虫鸣：高频短脉冲串
+      for (let i = 0; i < 5; i++)
+        setTimeout(() => sceneMode === "night" && tone(4300, 4300, 0.035, "sine", 0.028, sceneGain), i * 70);
+      sceneTimer = setTimeout(sceneChirp, 900 + Math.random() * 900);
+    }
+  }
+  /** mode: 'day'|'night'|null；level 0..1（晨昏过渡时按光照比例混合电平） */
+  function setSoundscape(mode, level = 0.5) {
+    if (!ensureContext()) return;
+    sceneMode = mode;
+    sceneLevel = mode ? Math.max(0.08, Math.min(0.6, level)) : 0;
+    duckScene(narrating);
+    clearTimeout(sceneTimer);
+    if (mode && enabled) sceneTimer = setTimeout(sceneChirp, 250);
+  }
+  function stopSoundscape() { setSoundscape(null, 0); }
+
+  // ---- 火箭轰鸣：低通噪声，含次低频正弦 ----
+  function playRocketLaunch() {
+    if (!enabled || !ensureContext()) return;
+    const dur = 2.4, t = ctx.currentTime;
+    const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; d[i] = last * 3.2; }
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const filter = ctx.createBiquadFilter(); filter.type = "lowpass";
+    filter.frequency.setValueAtTime(160, t);
+    filter.frequency.exponentialRampToValueAtTime(900, t + 0.5);
+    filter.frequency.exponentialRampToValueAtTime(240, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.02, t);
+    g.gain.linearRampToValueAtTime(0.5, t + 0.3);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(filter); filter.connect(g); g.connect(sfxGain);
+    src.start(t); src.stop(t + dur);
+    tone(52, 38, dur * 0.8, "sine", 0.22);
+  }
+  /** 推拉充能的泵气声，pitch 随燃料上升 */
+  function playPump(fuelRatio) {
+    if (!sfxAllowed("pump", 90)) return;
+    tone(180 + fuelRatio * 320, 120 + fuelRatio * 200, 0.14, "triangle", 0.1);
   }
 
   function toggleSound() {
     enabled = !enabled;
-    if (!enabled) stopSpeech();
-    else playSparkle();
+    if (!enabled) { stopSpeech(); stopSoundscape(); }
+    else { ensureContext(); playSparkle(4); if (sceneMode) setSoundscape(sceneMode, sceneLevel); }
     return enabled;
-  }
-
-  function isEnabled() {
-    return enabled;
-  }
-
-  // ==================== 柔和童趣合成音效 ====================
-
-  function playTone(freqStart, freqEnd, duration = 0.16, type = "sine", gainPeak = 0.16) {
-    if (!enabled) return;
-    ensureContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    if (freqEnd !== freqStart) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
-    }
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
-  }
-
-  function playPop() {
-    playTone(440, 720, 0.1, "sine", 0.15);
-  }
-
-  function playBoing() {
-    if (!enabled) return;
-    ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(220, now);
-    osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
-    osc.frequency.exponentialRampToValueAtTime(340, now + 0.26);
-    osc.frequency.exponentialRampToValueAtTime(460, now + 0.35);
-
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.37);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.39);
-  }
-
-  function playSparkle(step = 0) {
-    if (!enabled) return;
-    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
-    const base = scale[step % scale.length];
-    playTone(base, base * 1.5, 0.2, "sine", 0.14);
-    setTimeout(() => playTone(base * 1.25, base * 2, 0.16, "triangle", 0.1), 65);
-  }
-
-  function playBeep(high = false) {
-    playTone(high ? 880 : 520, high ? 920 : 520, high ? 0.28 : 0.16, "sine", 0.14);
-  }
-
-  function playRocketLaunch() {
-    if (!enabled) return;
-    ensureContext();
-    if (!ctx) return;
-    const duration = 2.0;
-    const bufferSize = ctx.sampleRate * duration;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    const now = ctx.currentTime;
-    filter.frequency.setValueAtTime(200, now);
-    filter.frequency.exponentialRampToValueAtTime(1200, now + 1.3);
-    filter.frequency.exponentialRampToValueAtTime(320, now + duration);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.02, now);
-    gain.gain.linearRampToValueAtTime(0.24, now + 0.35);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    noise.start(now);
-    noise.stop(now + duration);
-  }
-
-  function playFanfare() {
-    if (!enabled) return;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((n, idx) => {
-      setTimeout(() => playTone(n, n * 1.01, 0.3, "triangle", 0.16), idx * 110);
-    });
-  }
-
-  function playWhoosh() {
-    playTone(260, 660, 0.24, "sine", 0.14);
   }
 
   return {
-    ensureContext,
-    speak,
-    replay,
-    stopSpeech,
-    toggleSound,
-    isEnabled,
-    playPop,
-    playBoing,
-    playSparkle,
-    playBeep,
-    playRocketLaunch,
-    playFanfare,
-    playWhoosh,
+    ensureContext, speak, replay, stopSpeech, toggleSound,
+    isEnabled: () => enabled,
+    playPop, playBoing, playSparkle, playNote, playBeep, playFanfare, playWhoosh,
+    playStroke, resetStroke, setSoundscape, stopSoundscape,
+    playRocketLaunch, playPump,
   };
 })();
+window.SpaceAudio = SpaceAudio;

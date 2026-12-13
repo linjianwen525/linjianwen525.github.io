@@ -1,20 +1,14 @@
 /**
- * 奇妙太空站 · 科技馆触屏主控与粒子特效引擎
- * 包含：
- *  - 背景互动星空（随便点空白夜空也会划过彩色小流星！）
- *  - 星星烟花粒子画布
- *  - 5枚太空勋章收集与毕业烟花盛典
- *  - 科技馆无人值守待机吸引屏（Attract Mode，60秒无操作自动归位）
- *  - 一键全屏展项模式（Fullscreen Kiosk API）
+ * 摸摸科学岛 · 深空展厅主控
+ * 吸引屏 / 分龄 / 大厅 / 五展区导航 / 勋章 / 待机归位
+ * 返回大厅：单击即回。家长角：长按（见 family.js）。
  */
 (() => {
-  const IDLE_TIMEOUT_MS = 60000; // 60秒无人触碰自动回到待机吸引屏，迎接下一位小朋友
-  let idleTimer = null;
-  let currentZone = null;
-  let celebrationShown = false;
+  const IDLE_TIMEOUT_MS = 90000;
+  let idleTimer = null, currentZone = null, celebrationShown = false;
+  let zoneCleanup = null;
   const earnedBadges = new Set();
 
-  // DOM 引用
   const attractScreen = document.getElementById("attract-screen");
   const startBtn = document.getElementById("start-journey-btn");
   const hubScreen = document.getElementById("hub-screen");
@@ -22,190 +16,114 @@
   const activityMount = document.getElementById("activity-mount");
   const btnHome = document.getElementById("btn-home");
   const brandBadge = document.getElementById("brand-badge");
-  const btnReplay = document.getElementById("btn-replay-voice");
-  const btnSound = document.getElementById("btn-toggle-sound");
-  const soundIcon = document.getElementById("sound-icon");
-  const soundLabel = document.getElementById("sound-label");
-  const btnFullscreen = document.getElementById("btn-fullscreen");
-  const btnReset = document.getElementById("btn-reset-kiosk");
-  const mascotBtn = document.getElementById("mascot-btn");
   const celebrationModal = document.getElementById("celebration-modal");
 
-  // 注入矢量插画（吉祥物、待机屏星球、大厅五大岛屿）
   document.getElementById("mascot-svg-wrap").innerHTML = SpaceArt.mascotSVG();
-  document.getElementById("attract-saturn").innerHTML = SpaceArt.planetSVG("saturn", "laugh", true);
-  document.getElementById("attract-earth").innerHTML = SpaceArt.planetSVG("earth", "happy", true);
-  document.getElementById("attract-rocket").innerHTML = SpaceArt.rocketSVG({
-    noseColor: "#ff5e7e",
-    bodyColor: "#ffffff",
-    wingColor: "#ffd447",
-    flame: true,
-  });
-
+  document.getElementById("attract-saturn").innerHTML = SpaceArt.planetSVG("saturn");
+  document.getElementById("attract-earth").innerHTML = SpaceArt.planetSVG("earth");
   const icons = SpaceArt.hubIcons();
   Object.keys(icons).forEach((key) => {
     const el = document.getElementById(`hub-art-${key}`);
     if (el) el.innerHTML = icons[key];
   });
 
-  // ==================== 背景星空 + 彩色粒子画布 ====================
+  // ---------- 背景星空 + 前景粒子（fx 层在弹窗之下，见 museum.css z 标尺） ----------
   const starCanvas = document.getElementById("starfield-canvas");
   const fxCanvas = document.getElementById("fx-canvas");
   const sCtx = starCanvas.getContext("2d");
   const fCtx = fxCanvas.getContext("2d");
-
-  let stars = [];
-  let meteors = [];
-  let particles = [];
-
+  let stars = [], meteors = [], particles = [];
   function resizeCanvases() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    starCanvas.width = vw * dpr;
-    starCanvas.height = vh * dpr;
-    fxCanvas.width = vw * dpr;
-    fxCanvas.height = vh * dpr;
+    starCanvas.width = innerWidth * dpr; starCanvas.height = innerHeight * dpr;
+    fxCanvas.width = innerWidth * dpr; fxCanvas.height = innerHeight * dpr;
     sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const starCount = vw < 600 ? 50 : 85;
-    stars = Array.from({ length: starCount }, () => ({
-      x: Math.random() * vw,
-      y: Math.random() * vh,
-      r: Math.random() * 2.2 + 0.8,
-      phase: Math.random() * Math.PI * 2,
-      speed: Math.random() * 0.03 + 0.01,
+    const n = innerWidth < 600 ? 55 : 95;
+    stars = Array.from({ length: n }, () => ({
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: Math.random() * 1.5 + 0.4, phase: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.02 + 0.006,
     }));
   }
-
-  window.addEventListener("resize", resizeCanvases);
-  window.addEventListener("orientationchange", () => setTimeout(resizeCanvases, 150));
+  addEventListener("resize", resizeCanvases);
   resizeCanvases();
 
-  function burstParticles(x, y, count = 18) {
-    const px = typeof x === "number" && x > 0 ? x : window.innerWidth / 2;
-    const py = typeof y === "number" && y > 0 ? y : window.innerHeight / 2;
-    const palette = ["#ffd447", "#ff66a3", "#47e5ff", "#4ee889", "#ffffff", "#ff9f43"];
+  function burstParticles(x, y, count = 16) {
+    const px = x > 0 ? x : innerWidth / 2, py = y > 0 ? y : innerHeight / 2;
+    const palette = ["#c8a96a", "#f2eee5", "#9aa3b2", "#e8e2d4"];
     for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const speed = Math.random() * 5.5 + 2.2;
-      particles.push({
-        x: px,
-        y: py,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 1.5,
-        size: Math.random() * 6 + 3.5,
-        color: palette[i % palette.length],
-        alpha: 1,
-        life: Math.random() * 26 + 24,
-      });
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const sp = Math.random() * 4.6 + 1.8;
+      particles.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2,
+        size: Math.random() * 3.4 + 1.6, color: palette[i % palette.length],
+        life: Math.random() * 24 + 22 });
     }
   }
-
-  function spawnMeteor(x, y) {
-    meteors.push({
-      x,
-      y,
-      vx: 6 + Math.random() * 4,
-      vy: 3 + Math.random() * 3,
-      life: 28,
-    });
-  }
-
-  // 点击背景空白星空也能触发小流星和叮咚音，满足低龄儿童好奇探索
   starCanvas.addEventListener("pointerdown", (e) => {
-    spawnMeteor(e.clientX - 40, e.clientY - 20);
-    burstParticles(e.clientX, e.clientY, 10);
+    meteors.push({ x: e.clientX - 40, y: e.clientY - 20, vx: 6 + Math.random() * 4, vy: 3 + Math.random() * 3, life: 26 });
+    burstParticles(e.clientX, e.clientY, 9);
     SpaceAudio.playSparkle(Math.floor(Math.random() * 8));
   });
-
-  function renderLoop() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    // 1. 绘制呼吸闪烁星空
-    sCtx.clearRect(0, 0, vw, vh);
+  (function renderLoop() {
+    sCtx.clearRect(0, 0, innerWidth, innerHeight);
     for (const st of stars) {
       st.phase += st.speed;
-      const alpha = 0.35 + 0.65 * Math.abs(Math.sin(st.phase));
-      sCtx.fillStyle = `rgba(255, 250, 220, ${alpha.toFixed(2)})`;
-      sCtx.beginPath();
-      sCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      sCtx.fill();
+      sCtx.fillStyle = `rgba(242,238,229,${(0.25 + 0.55 * Math.abs(Math.sin(st.phase))).toFixed(2)})`;
+      sCtx.beginPath(); sCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2); sCtx.fill();
     }
-
-    // 流星尾迹
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i];
-      sCtx.strokeStyle = `rgba(255, 230, 120, ${m.life / 28})`;
-      sCtx.lineWidth = 3;
-      sCtx.beginPath();
-      sCtx.moveTo(m.x, m.y);
-      sCtx.lineTo(m.x - m.vx * 5, m.y - m.vy * 5);
-      sCtx.stroke();
-      m.x += m.vx;
-      m.y += m.vy;
-      m.life--;
-      if (m.life <= 0) meteors.splice(i, 1);
+      sCtx.strokeStyle = `rgba(200,169,106,${m.life / 26})`; sCtx.lineWidth = 1.6;
+      sCtx.beginPath(); sCtx.moveTo(m.x, m.y); sCtx.lineTo(m.x - m.vx * 5, m.y - m.vy * 5); sCtx.stroke();
+      m.x += m.vx; m.y += m.vy; if (--m.life <= 0) meteors.splice(i, 1);
     }
-
-    // 2. 绘制前景庆祝粒子
-    fCtx.clearRect(0, 0, vw, vh);
+    fCtx.clearRect(0, 0, innerWidth, innerHeight);
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.14; // 柔和重力
-      p.life--;
-      p.alpha = Math.max(0, p.life / 45);
-
+      p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--;
       fCtx.save();
-      fCtx.globalAlpha = p.alpha;
+      fCtx.globalAlpha = Math.max(0, p.life / 42);
       fCtx.fillStyle = p.color;
-      fCtx.beginPath();
-      fCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      fCtx.fill();
+      fCtx.beginPath(); fCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2); fCtx.fill();
       fCtx.restore();
-
       if (p.life <= 0) particles.splice(i, 1);
     }
-
     requestAnimationFrame(renderLoop);
-  }
-  requestAnimationFrame(renderLoop);
+  })();
 
-  // ==================== 勋章与展区导航 ====================
+  // ---------- 勋章与导航 ----------
   function updateBadgeUI() {
-    document.querySelectorAll(".badge-slot").forEach((slot) => {
-      const zone = slot.dataset.zone;
-      slot.classList.toggle("earned", earnedBadges.has(zone));
-    });
+    document.querySelectorAll(".badge-slot").forEach((slot) =>
+      slot.classList.toggle("earned", earnedBadges.has(slot.dataset.zone)));
     ["solar", "daynight", "moon", "rocket", "stars"].forEach((zone) => {
       const check = document.getElementById(`check-${zone}`);
       if (check) check.classList.toggle("show", earnedBadges.has(zone));
     });
   }
-
   function awardBadge(zoneId) {
     if (earnedBadges.has(zoneId)) return;
     earnedBadges.add(zoneId);
     updateBadgeUI();
     SpaceAudio.playFanfare();
-    burstParticles(window.innerWidth / 2, 70, 28);
-
+    burstParticles(innerWidth / 2, 76, 26);
     if (earnedBadges.size === 5 && !celebrationShown) {
       celebrationShown = true;
       setTimeout(() => {
         celebrationModal.classList.remove("hidden");
         SpaceAudio.playFanfare();
-        burstParticles(window.innerWidth * 0.3, window.innerHeight * 0.4, 34);
-        burstParticles(window.innerWidth * 0.7, window.innerHeight * 0.4, 34);
+        burstParticles(innerWidth * 0.3, innerHeight * 0.4, 30);
+        burstParticles(innerWidth * 0.7, innerHeight * 0.4, 30);
         SpaceAudio.speak("celebration_all");
-      }, 1200);
+      }, 1100);
     }
   }
-
+  function teardownZone() {
+    if (zoneCleanup) { try { zoneCleanup(); } catch (e) {} zoneCleanup = null; }
+    SpaceAudio.stopSoundscape();
+  }
   function goHub(announce = true) {
+    teardownZone();
     currentZone = null;
     activityMount.innerHTML = "";
     activityScreen.classList.remove("active");
@@ -213,147 +131,101 @@
     hubScreen.scrollTop = 0;
     btnHome.classList.add("hidden");
     brandBadge.classList.remove("hidden");
-    if (announce) {
-      SpaceAudio.speak("hub_return");
-    }
+    if (announce) SpaceAudio.speak("hub_return");
   }
-
   function openZone(zoneId) {
+    teardownZone();
     currentZone = zoneId;
     hubScreen.classList.remove("active");
     activityScreen.classList.add("active");
     activityScreen.scrollTop = 0;
     btnHome.classList.remove("hidden");
     brandBadge.classList.add("hidden");
-
-    SpaceActivities.mountZone(zoneId, activityMount, {
-      awardBadge,
-      burstParticles,
-    });
+    zoneCleanup = SpaceActivities.mountZone(zoneId, activityMount, { awardBadge, burstParticles }) || null;
   }
-
-  document.querySelectorAll(".island-card").forEach((card) => {
+  document.querySelectorAll(".island-card").forEach((card) =>
     card.addEventListener("click", (e) => {
-      SpaceAudio.playPop();
-      burstParticles(e.clientX, e.clientY, 14);
+      SpaceAudio.playPop(); burstParticles(e.clientX, e.clientY, 12);
       openZone(card.dataset.target);
-    });
-  });
+    }));
+  document.querySelectorAll(".badge-slot").forEach((slot) =>
+    slot.addEventListener("click", () => { SpaceAudio.playPop(); openZone(slot.dataset.zone); }));
 
-  // 顶部勋章槽也可直接点击跳转到对应展区
-  document.querySelectorAll(".badge-slot").forEach((slot) => {
-    slot.addEventListener("click", () => {
-      SpaceAudio.playPop();
-      openZone(slot.dataset.zone);
-    });
-  });
+  // 返回大厅：单击即回（与家长角长按形成对照，儿童可独立操作）
+  btnHome.addEventListener("click", () => { SpaceAudio.playPop(); goHub(true); });
 
-  btnHome.addEventListener("click", () => {
-    SpaceAudio.playPop();
-    goHub(true);
-  });
-
-  // ==================== 科技馆展项控制功能 ====================
+  // ---------- 进入流程 ----------
+  function enterHubAfterGate() {
+    goHub(false);
+    SpaceAudio.speak("welcome_enter");
+    if (window.MomoFamily) MomoFamily.startSessionTimer();
+  }
   function enterFromAttract(e) {
     if (!attractScreen.classList.contains("active")) return;
     SpaceAudio.ensureContext();
     SpaceAudio.playFanfare();
-    if (e && e.clientX) burstParticles(e.clientX, e.clientY, 26);
+    if (e && e.clientX) burstParticles(e.clientX, e.clientY, 22);
     attractScreen.classList.remove("active");
-    goHub(false);
-    SpaceAudio.speak("welcome_enter");
+    if (window.MomoFamily && MomoFamily.needsAgeSelection()) {
+      MomoFamily.showAgeScreen(enterHubAfterGate);
+      SpaceAudio.speak("请选择年龄段。不同年龄，看到的内容、问题和任务都不一样。");
+    } else enterHubAfterGate();
     resetIdleTimer();
   }
-
   attractScreen.addEventListener("click", enterFromAttract);
-  startBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    enterFromAttract(e);
-  });
+  startBtn.addEventListener("click", (e) => { e.stopPropagation(); enterFromAttract(e); });
 
   function resetKioskToAttract() {
     SpaceAudio.stopSpeech();
-    earnedBadges.clear();
-    celebrationShown = false;
+    if (window.MomoFamily) { MomoFamily.stopSessionTimer(); MomoFamily.closeParent(); MomoFamily.closeSenses(); }
+    earnedBadges.clear(); celebrationShown = false;
     celebrationModal.classList.add("hidden");
     updateBadgeUI();
     goHub(false);
     attractScreen.classList.add("active");
   }
-
   function resetIdleTimer() {
     clearTimeout(idleTimer);
-    if (!attractScreen.classList.contains("active")) {
-      idleTimer = setTimeout(() => {
-        resetKioskToAttract();
-      }, IDLE_TIMEOUT_MS);
-    }
+    if (!attractScreen.classList.contains("active"))
+      idleTimer = setTimeout(resetKioskToAttract, IDLE_TIMEOUT_MS);
   }
+  ["pointerdown", "pointermove", "keydown", "touchstart"].forEach((evt) =>
+    addEventListener(evt, resetIdleTimer, { passive: true }));
 
-  ["pointerdown", "pointermove", "keydown", "touchstart"].forEach((evt) => {
-    window.addEventListener(evt, resetIdleTimer, { passive: true });
-  });
-
-  btnReplay.addEventListener("click", () => {
-    SpaceAudio.replay();
-  });
-
-  const mascotTipKeys = ["tip_0", "tip_1", "tip_2", "tip_3"];
+  // ---------- 顶栏 ----------
+  document.getElementById("btn-replay-voice").addEventListener("click", () => SpaceAudio.replay());
+  const tipKeys = ["tip_0", "tip_1", "tip_2", "tip_3"];
   let tipIdx = 0;
-
-  mascotBtn.addEventListener("click", (e) => {
+  document.getElementById("mascot-btn").addEventListener("click", (e) => {
     SpaceAudio.playBoing();
-    burstParticles(e.clientX, e.clientY, 12);
-    SpaceAudio.speak(mascotTipKeys[tipIdx % mascotTipKeys.length]);
-    tipIdx++;
+    burstParticles(e.clientX, e.clientY, 10);
+    SpaceAudio.speak(tipKeys[tipIdx++ % tipKeys.length]);
   });
-
-  btnSound.addEventListener("click", () => {
+  const soundIcon = document.getElementById("sound-icon");
+  const soundLabel = document.getElementById("sound-label");
+  document.getElementById("btn-toggle-sound").addEventListener("click", () => {
     const on = SpaceAudio.toggleSound();
-    soundIcon.textContent = on ? "🎵" : "🔇";
+    soundIcon.textContent = on ? "◉" : "○";
     soundLabel.textContent = on ? "声音开" : "已静音";
   });
-
-  // iOS iPhone Safari 不支持全屏 API 时自动隐藏全屏按钮，为手机顶部栏留出更宽裕空间
+  const btnFullscreen = document.getElementById("btn-fullscreen");
   const docEl = document.documentElement;
-  const canFullscreen = Boolean(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
-  if (!canFullscreen && btnFullscreen) {
-    btnFullscreen.classList.add("hidden");
-  }
-
+  if (!(docEl.requestFullscreen || docEl.webkitRequestFullscreen)) btnFullscreen.classList.add("hidden");
   btnFullscreen.addEventListener("click", () => {
     SpaceAudio.playPop();
-    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-    if (!fsEl) {
-      if (docEl.requestFullscreen) {
-        docEl.requestFullscreen().catch(() => {});
-      } else if (docEl.webkitRequestFullscreen) {
-        docEl.webkitRequestFullscreen();
-      }
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      } else if (document.webkitExitFullscreen) {
-        document.webkitExitFullscreen();
-      }
-    }
+    if (!(document.fullscreenElement || document.webkitFullscreenElement)) {
+      (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl)?.catch?.(() => {});
+    } else (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {});
   });
-
-  btnReset.addEventListener("click", () => {
-    SpaceAudio.playPop();
-    resetKioskToAttract();
+  document.getElementById("btn-reset-kiosk").addEventListener("click", () => {
+    SpaceAudio.playPop(); resetKioskToAttract();
   });
-
   document.getElementById("btn-close-celebration").addEventListener("click", () => {
-    SpaceAudio.playPop();
-    celebrationModal.classList.add("hidden");
+    SpaceAudio.playPop(); celebrationModal.classList.add("hidden");
   });
-
   document.getElementById("btn-finish-turn").addEventListener("click", () => {
-    SpaceAudio.playPop();
-    resetKioskToAttract();
+    SpaceAudio.playPop(); resetKioskToAttract();
   });
-
-  // 禁用科技馆触屏长按右键菜单，防止儿童误触跳出系统菜单
-  window.addEventListener("contextmenu", (e) => e.preventDefault());
+  addEventListener("contextmenu", (e) => e.preventDefault());
+  updateBadgeUI();
 })();

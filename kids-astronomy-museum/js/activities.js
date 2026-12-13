@@ -1,921 +1,1047 @@
 /**
- * 奇妙太空站 · 五大低龄儿童天文互动展项逻辑（正规温柔科普播音版）
- * 1. 星球游乐园 (solar)   - 点按太阳与八大行星趣味玩具互动
- * 2. 白天和黑夜 (daynight)- 拨动/旋转地球观察小熊猫昼夜作息
- * 3. 月亮变变变 (moon)    - 阴晴圆缺魔法变形 + 地月跳高重力对比
- * 4. 造火箭去太空 (rocket)- 自由涂装拼装火箭 + 加油 + 321倒数点火升空
- * 5. 星空动物园 (stars)   - 大触控引导连星星，点亮大熊座/狮子座/天鹅座
+ * 摸摸科学岛 · 五间展厅互动
+ * 行星展厅 / 昼夜之间 / 月相观测 / 火箭工坊 / 星座图谱
+ * 三档分龄（小班感官 / 中班因果 / 大班原理任务），每展区每档 1 题，共 15 题。
+ * mountZone 返回 cleanup：离开展区时停声景、清计时器，避免串展区残留。
  */
 const SpaceActivities = (() => {
+  const Fam = () => window.MomoFamily || null;
+  const tier = () => (Fam() ? Fam().tier() : 2);
+
   const PLANETS = [
-    {
-      id: "sun",
-      name: "太阳",
-      nick: "温暖的大火球",
+    { id: "sun", name: "太阳", nick: "发光发热的恒星", temp: 5500, tempLabel: "表面约 5500℃",
       story: "我是发光发热的太阳，八大行星都围绕着我旋转，是我给地球送去了光明和温暖。",
-      toyBtn: "🕶️ 给太阳戴墨镜",
-      toyStory: "太阳戴上小墨镜啦。平时千万不要用眼睛直接看太阳，要保护好亮晶晶的眼睛哦。",
-      introKey: "planet_sun_intro",
-      toyKey: "planet_sun_toy",
-    },
-    {
-      id: "mercury",
-      name: "水星",
-      nick: "跑得最快的行星",
+      toyBtn: "观察日冕", toyStory: "太阳外层有一圈淡淡的光晕叫日冕。记住：平时千万不要用眼睛直接看太阳。",
+      introKey: "planet_sun_intro", toyKey: "planet_sun_toy" },
+    { id: "mercury", name: "水星", nick: "跑得最快的行星", temp: 167, tempLabel: "白天约 430℃，夜里约 −180℃",
       story: "我是个头最小的水星，离太阳最近。虽然名字里有水，但我表面一滴水也没有，到处都是环形山。",
-      toyBtn: "💨 看我跑得快",
-      toyStory: "看，水星跑得多快呀！它是太阳系里的跑步冠军，绕太阳转一圈只需要八十八天。",
-      introKey: "planet_mercury_intro",
-      toyKey: "planet_mercury_toy",
-    },
-    {
-      id: "venus",
-      name: "金星",
-      nick: "夜空最亮的星",
+      toyBtn: "看它跑多快", toyStory: "水星绕太阳转一圈只需要八十八天，是太阳系里的跑步冠军。",
+      introKey: "planet_mercury_intro", toyKey: "planet_mercury_toy" },
+    { id: "venus", name: "金星", nick: "夜空最亮的星", temp: 464, tempLabel: "表面约 464℃",
       story: "我是金星，身上裹着厚厚的金色云层，是夜空中除了月亮以外最明亮的星星。",
-      toyBtn: "✨ 一闪一闪亮晶晶",
-      toyStory: "在清晨太阳升起前，或者傍晚太阳落山后，常常能在天边看到明亮的金星。",
-      introKey: "planet_venus_intro",
-      toyKey: "planet_venus_toy",
-    },
-    {
-      id: "earth",
-      name: "地球",
-      nick: "我们美丽的家园",
-      story: "我是蓝色的地球，身上有蔚蓝的海洋和绿色的森林，小朋友和可爱的大熊猫都生活在这里。",
-      toyBtn: "🌧️ 浇浇水长小树",
-      toyStory: "春雨轻轻落下，小树发芽了，天空还架起了美丽的彩虹。让我们一起爱护地球家园吧。",
-      introKey: "planet_earth_intro",
-      toyKey: "planet_earth_toy",
-    },
-    {
-      id: "mars",
-      name: "火星",
-      nick: "红色的沙漠星球",
+      toyBtn: "找一找金星", toyStory: "在清晨太阳升起前，或者傍晚太阳落山后，常常能在天边看到明亮的金星。",
+      introKey: "planet_venus_intro", toyKey: "planet_venus_toy" },
+    { id: "earth", name: "地球", nick: "我们共同的家园", temp: 15, tempLabel: "平均约 15℃",
+      story: "我是蓝色的地球，身上有蔚蓝的海洋和绿色的森林，小朋友和动物都生活在这里。",
+      toyBtn: "看看云和雨", toyStory: "春雨轻轻落下，小树发芽了，天空还架起了美丽的彩虹。让我们一起爱护地球家园。",
+      introKey: "planet_earth_intro", toyKey: "planet_earth_toy" },
+    { id: "mars", name: "火星", nick: "红色的沙漠星球", temp: -65, tempLabel: "平均约 −65℃",
       story: "我是红彤彤的火星，表面覆盖着红色的氧化铁沙土，就像一片神秘的红色沙漠。",
-      toyBtn: "🚙 派火星车寻宝",
-      toyStory: "祝融号火星车出发啦，它正在红色的火星地面上慢慢行驶，为我们拍下珍贵的照片。",
-      introKey: "planet_mars_intro",
-      toyKey: "planet_mars_toy",
-    },
-    {
-      id: "jupiter",
-      name: "木星",
-      nick: "太阳系的大个子",
+      toyBtn: "派火星车出发", toyStory: "祝融号火星车出发啦，它正在红色的火星地面上慢慢行驶，为我们拍下珍贵的照片。",
+      introKey: "planet_mars_intro", toyKey: "planet_mars_toy" },
+    { id: "jupiter", name: "木星", nick: "太阳系的大个子", temp: -110, tempLabel: "云顶约 −110℃",
       story: "我是体积最大的木星，身上的彩色条纹是流动的云带，我能装下一千三百多个地球呢。",
-      toyBtn: "🌀 看看大红斑风暴",
-      toyStory: "你看到的这个大红斑，其实是木星上一场已经吹了好几百年的巨大风暴。",
-      introKey: "planet_jupiter_intro",
-      toyKey: "planet_jupiter_toy",
-    },
-    {
-      id: "saturn",
-      name: "土星",
-      nick: "戴光环的行星",
+      toyBtn: "看看大红斑", toyStory: "你看到的这个大红斑，其实是木星上一场已经吹了好几百年的巨大风暴。",
+      introKey: "planet_jupiter_intro", toyKey: "planet_jupiter_toy" },
+    { id: "saturn", name: "土星", nick: "戴光环的行星", temp: -140, tempLabel: "云顶约 −140℃",
       story: "我是优雅的土星，腰间宽宽的光环，是由无数亮晶晶的冰块和岩石颗粒组成的。",
-      toyBtn: "💫 转转冰雪光环",
-      toyStory: "美丽的光环轻轻旋转起来了，无数细小的太空冰晶正围绕着土星跳舞呢。",
-      introKey: "planet_saturn_intro",
-      toyKey: "planet_saturn_toy",
-    },
-    {
-      id: "uranus",
-      name: "天王星",
-      nick: "躺着转的冰行星",
+      toyBtn: "转转冰雪光环", toyStory: "美丽的光环轻轻旋转起来了，无数细小的太空冰晶正围绕着土星跳舞呢。",
+      introKey: "planet_saturn_intro", toyKey: "planet_saturn_toy" },
+    { id: "uranus", name: "天王星", nick: "躺着转的冰行星", temp: -195, tempLabel: "约 −195℃",
       story: "我是淡蓝色的天王星，别的行星大多立着自转，而我却是侧躺着在太空里滚动的。",
-      toyBtn: "🤸 侧着身子转一转",
-      toyStory: "看，天王星侧着身子轻轻转动，它是一颗温度非常低的冰巨星。",
-      introKey: "planet_uranus_intro",
-      toyKey: "planet_uranus_toy",
-    },
-    {
-      id: "neptune",
-      name: "海王星",
-      nick: "遥远的蓝色星球",
+      toyBtn: "侧着身子转一转", toyStory: "看，天王星侧着身子轻轻转动，它是一颗温度非常低的冰巨星。",
+      introKey: "planet_uranus_intro", toyKey: "planet_uranus_toy" },
+    { id: "neptune", name: "海王星", nick: "遥远的蓝色星球", temp: -200, tempLabel: "约 −200℃",
       story: "我是深蓝色的海王星，住在离太阳最遥远的地方，这里非常寒冷，还常常刮起猛烈的大风。",
-      toyBtn: "🧣 围上温暖大围巾",
-      toyStory: "给遥远寒冷的海王星围上温暖的围巾吧，谢谢你的爱心，小宇航员。",
-      introKey: "planet_neptune_intro",
-      toyKey: "planet_neptune_toy",
-    },
+      toyBtn: "感受大风", toyStory: "海王星离太阳最远，阳光最少，所以非常寒冷，还常常刮起猛烈的大风。",
+      introKey: "planet_neptune_intro", toyKey: "planet_neptune_toy" },
   ];
+  const PLANET_EASY = {
+    sun: { story: "我是太阳，圆圆的大火球，给你们送来光和温暖。", toy: "太阳有一圈光晕。记住，不能盯着太阳看。" },
+    mercury: { story: "我是水星，个头最小，跑得最快。", toy: "水星跑得飞快，是跑步冠军。" },
+    venus: { story: "我是金星，夜空里最亮的星星。", toy: "金星一闪一闪，亮晶晶。" },
+    earth: { story: "我是地球，蓝蓝的，是我们共同的家。", toy: "下雨啦，小树发芽啦。" },
+    mars: { story: "我是火星，红红的沙漠星球。", toy: "火星车出发，去火星上散步啦。" },
+    jupiter: { story: "我是木星，个头最大最大。", toy: "大红斑是木星上的一场大风暴。" },
+    saturn: { story: "我是土星，戴着漂亮的大光环。", toy: "光环转呀转，冰晶在跳舞。" },
+    uranus: { story: "我是天王星，躺着转圈圈。", toy: "天王星侧着身子转，好有趣。" },
+    neptune: { story: "我是海王星，住得最远，蓝蓝的。", toy: "海王星很远很冷，风也很大。" },
+  };
+  const PLANET_MID = {
+    sun: { story: "我是太阳，会发光发热。因为有阳光，地球才有白天和温暖。", toy: "日冕是太阳外层的光晕。真太阳太亮，不能直接盯着看。" },
+    mercury: { story: "我是水星，个头最小、离太阳最近，所以绕太阳跑得最快。", toy: "我绕太阳一圈只要 88 天，比地球快很多。" },
+    venus: { story: "我是金星，云层很厚，把阳光反射回来，所以看起来特别亮。", toy: "清晨或傍晚，常能在天边找到亮亮的金星。" },
+    earth: { story: "我是地球，有海洋、森林和空气，所以小朋友和动物能住在这里。", toy: "雨水滋润土地，小树发芽，彩虹也出来了。" },
+    mars: { story: "我是火星，地面有红色沙土，所以看起来红红的。", toy: "火星车慢慢走，一边拍照一边找线索。" },
+    jupiter: { story: "我是木星，个头最大，身上的条纹是流动的云。", toy: "大红斑是一场很大的风暴，已经吹了很久。" },
+    saturn: { story: "我是土星，光环由许多冰块和碎石组成，围着我转。", toy: "光环不是一整块，是很多小冰晶排成的圈。" },
+    uranus: { story: "我是天王星，身体斜得很厉害，像躺着转圈。", toy: "别的行星多半立着转，我却侧着身子滚。" },
+    neptune: { story: "我是海王星，离太阳最远，阳光少，所以非常冷、风也大。", toy: "离太阳越远，通常越冷。" },
+  };
+  const PLANET_DA = {
+    sun: "原理：太阳自己发光，行星不发光，只反射阳光。想一想：没有太阳，地球会怎样？",
+    mercury: "原理：离太阳近，受到的引力强，公转速度更快。任务：比较水星和地球谁的一年更短。",
+    venus: "原理：厚云层反射阳光，所以金星亮；云层也会把热量留在里面。想一想：亮就一定离我们近吗？",
+    earth: "原理：地球有液态水、大气和适宜温度，生命才容易存在。任务：说出地球适合生活的三个条件。",
+    mars: "原理：表面含铁的岩石氧化后变红，像生锈。想一想：红色就代表很热吗？",
+    jupiter: "原理：木星主要由气体组成，体积巨大但没有固体地面。任务：按大小给水星、地球、木星排序。",
+    saturn: "原理：光环颗粒各自绕土星运行，远看像一整圈。想一想：光环为什么不会掉下来？",
+    uranus: "原理：自转轴倾斜约 98 度，所以像躺着滚动。任务：用身体模仿立着转和躺着转。",
+    neptune: "原理：离太阳最远，接收阳光最少，温度低且风速极高。想一想：远近怎样影响温度？",
+  };
 
-  const CONSTELLATIONS = [
-    {
-      id: "bear",
-      name: "大熊座 · 北斗七星",
-      emoji: "🐻",
-      intro: "请顺着发光的金色圆圈，按顺序点亮星星，找出像大勺子一样的北斗七星吧。",
-      doneText: "七颗明亮的星星连成了一把大勺子，它就是大熊座里的北斗七星，顺着勺口还能找到北极星呢。",
-      introKey: "star_bear_intro",
-      doneKey: "star_bear_done",
-      stars: [
-        { x: 110, y: 155 },
-        { x: 195, y: 135 },
-        { x: 265, y: 168 },
-        { x: 340, y: 195 },
-        { x: 355, y: 278 },
-        { x: 468, y: 285 },
-        { x: 488, y: 192 },
-      ],
-      extraLines: [[3, 6]],
-      animalOverlay: `
-        <g opacity="0.34">
-          <ellipse cx="365" cy="242" rx="145" ry="88" fill="#ffb74d"/>
-          <circle cx="515" cy="188" r="50" fill="#ffb74d"/>
-          <circle cx="495" cy="145" r="16" fill="#ffa726"/>
-          <circle cx="538" cy="148" r="16" fill="#ffa726"/>
-        </g>
-        <text x="485" y="206" font-size="56">🐻</text>
-      `,
-    },
-    {
-      id: "lion",
-      name: "狮子座",
-      emoji: "🦁",
-      intro: "请跟着金色光圈一颗一颗点亮星星，看看夜空中会浮现出哪只威风的动物吧。",
-      doneText: "真棒，你点亮了勇敢的狮子座！每年春天的夜晚，抬头就有机会在夜空中看到它。",
-      introKey: "star_lion_intro",
-      doneKey: "star_lion_done",
-      stars: [
-        { x: 445, y: 115 },
-        { x: 385, y: 92 },
-        { x: 345, y: 145 },
-        { x: 375, y: 215 },
-        { x: 225, y: 225 },
-        { x: 145, y: 285 },
-      ],
-      extraLines: [[3, 5]],
-      animalOverlay: `
-        <g opacity="0.34">
-          <circle cx="388" cy="155" r="72" fill="#ffd54f"/>
-          <ellipse cx="268" cy="242" rx="115" ry="56" fill="#ffb300"/>
-        </g>
-        <text x="355" y="176" font-size="62">🦁</text>
-      `,
-    },
-    {
-      id: "swan",
-      name: "天鹅座",
-      emoji: "🦢",
-      intro: "请点亮银河中的五颗星星，唤醒正在夜空中展翅飞翔的美丽天鹅吧。",
-      doneText: "太美了，洁白的天鹅座张开翅膀，正沿着亮晶晶的银河轻轻飞翔呢。",
-      introKey: "star_swan_intro",
-      doneKey: "star_swan_done",
-      stars: [
-        { x: 165, y: 205 },
-        { x: 295, y: 202 },
-        { x: 455, y: 198 },
-        { x: 295, y: 92 },
-        { x: 298, y: 315 },
-      ],
-      extraLines: [
-        [0, 1],
-        [1, 2],
-        [3, 1],
-        [1, 4],
-      ],
-      customSequential: false,
-      animalOverlay: `
-        <g opacity="0.34">
-          <polygon points="295,72 410,198 298,332 180,202" fill="#80deea"/>
-        </g>
-        <text x="268" y="218" font-size="60">🦢</text>
-      `,
-    },
-  ];
+  const ZONE_INTRO = {
+    solar: { 1: "用手指轻轻抚摸星球，听声音高低；点一点看它的特别之处。", 2: "抚摸星球听音高变化，找一找：每颗星球有什么特别？边框颜色提示冷暖。", 3: "抚摸、比较冷暖与大小远近，完成排序任务。" },
+    daynight: { 1: "用手拨动地球，看亮和暗。", 2: "手拨地球转一转：晨昏线不动，转过去为什么变黑？", 3: "不用快捷按钮，手拨地球证明昼夜交替，并留意声景变化。" },
+    moon: { 1: "拖动月亮，看弯月和圆月；按住蓄力，松手跳一跳。", 2: "慢慢拖动月亮，看亮面怎样一点点变化；蓄力跳高比一比。", 3: "拖出四种月相并排序，想想引力为什么不同。" },
+    rocket: { 1: "选一处颜色，上下推拉手柄加满能量。", 2: "选三处颜色，推拉手柄几次加满能量。", 3: "选色、推拉充能、排好顺序，答对题目后才能发射。" },
+    stars: { 1: "移动探照灯找星星，点发光的星连出大勺子。", 2: "用探照灯照亮星空，按顺序连星星，听音阶升高。", 3: "连三组星座，想想星星怎样指方向。" },
+  };
+  const CHALLENGE = {
+    solar: "大班任务：先抚摸个头最小的水星，再抚摸个头最大的木星，比较冷暖边框。",
+    daynight: "大班任务：不用按钮，手拨地球把白天变成黑夜，再拨回来。",
+    moon: "大班任务：拖出四种月相，再说一说今晚的月亮像哪一种。",
+    rocket: "大班任务：自己选一套颜色，推拉充能加满，并完成顺序题。",
+    stars: "大班任务：连完以后说一说，北斗七星像什么、指向哪里。",
+  };
+  const zoneIntroHTML = (z) => `<p class="zone-tier-intro">${ZONE_INTRO[z][tier()]}</p>`;
+  const challengeHTML = (z) => (tier() === 3 ? `<p class="zone-challenge">${CHALLENGE[z]}</p>` : "");
 
-  // ==================== 1. 星球游乐园 ====================
+  const QUIZZES = {
+    solar: {
+      1: { q: "哪个星球戴着大光环？", options: [["土星", 1], ["地球", 0]], ok: "答对啦。土星有大光环。", hint: "再看看，哪个星球腰上有圈圈？" },
+      2: { q: "哪颗行星个头最大？", options: [["水星", 0], ["木星", 1], ["火星", 0]], ok: "答对啦。木星是太阳系大个子。", hint: "想想刚才谁说自己最大。" },
+      3: { type: "order", q: "按个头从小到大，依次点：", options: [["木星", 3], ["水星", 1], ["地球", 2]], ok: "排序正确。水星＜地球＜木星。", hint: "先找最小的，再找中间的。" },
+    },
+    daynight: {
+      1: { q: "小熊猫睡觉时，是白天还是黑夜？", options: [["白天", 0], ["黑夜", 1]], ok: "答对啦。黑夜要睡觉。", hint: "看看天是亮的还是暗的。" },
+      2: { q: "为什么会变成黑夜？", options: [["太阳熄灭了", 0], ["地球转到背对太阳", 1], ["月亮挡住全部阳光", 0]], ok: "答对啦。地球转动造成昼夜交替。", hint: "想想小房子转到了哪一面。" },
+      3: { q: "如果地球停止自转，会怎样？", options: [["一面一直白天，一面一直黑夜", 1], ["全世界一直白天", 0], ["昼夜变得更快", 0]], ok: "推理正确。面向太阳的一面会一直亮。", hint: "想想哪一面一直照得到太阳。" },
+    },
+    moon: {
+      1: { q: "哪个是圆圆的满月？", options: [["弯月", 0], ["满月", 1]], ok: "答对啦。满月圆圆的。", hint: "找像玉盘的那个。" },
+      2: { q: "月亮亮的部分变多时，顺序是？", options: [["新月→峨眉月→上弦月→满月", 1], ["满月→新月→上弦月→峨眉月", 0], ["上弦月→满月→新月→峨眉月", 0]], ok: "答对啦。亮面一点点变大。", hint: "先看不见，再露小弯，最后变圆。" },
+      3: { type: "order", q: "给月相按出现顺序依次点：", options: [["满月", 4], ["新月", 1], ["上弦月", 3], ["峨眉月", 2]], ok: "排序正确。新月→峨眉月→上弦月→满月。", hint: "从看不见开始，亮面慢慢变大。" },
+    },
+    rocket: {
+      1: { q: "火箭发射前，要先做什么？", options: [["加能量", 1], ["睡觉", 0]], ok: "答对啦。先加能量。", hint: "看看能量槽满了没有。" },
+      2: { q: "能量只加一半，能发射吗？", options: [["能", 0], ["不能，要加满", 1], ["不用能量也能", 0]], ok: "答对啦。加满再发射更安全。", hint: "想想发射按钮什么时候亮起来。" },
+      3: { type: "order", q: "发射前按顺序依次点，答对才能点火：", options: [["倒数 3、2、1", 3], ["选颜色组装", 1], ["点火发射", 4], ["加满能量", 2]], ok: "顺序正确。现在可以点火发射。", hint: "先组装，再加能量，然后倒数。" },
+    },
+    stars: {
+      1: { q: "北斗七星连起来像什么？", options: [["大勺子", 1], ["火箭", 0]], ok: "答对啦。像一把大勺子。", hint: "看看星星连成的形状。" },
+      2: { q: "北斗七星在大熊座里，顺着勺口能找到？", options: [["太阳", 0], ["北极星", 1], ["月亮", 0]], ok: "答对啦。能找到北极星。", hint: "想想哪颗星能指方向。" },
+      3: { q: "古人为什么用北斗七星认方向？", options: [["它能指向北极星，帮助找北方", 1], ["它每天换位置乱跑", 0], ["它是最热的星星", 0]], ok: "推理正确。北极星能帮助判断北方。", hint: "想想勺口指向哪里。" },
+    },
+  };
+  const quizPassed = {};
+  function quizHTML(zone) {
+    const q = QUIZZES[zone][tier()];
+    return `<section class="age-quiz" data-quiz="${zone}" aria-label="小题目">
+      <p class="quiz-q">${q.q}</p>
+      <div class="quiz-options">${q.options.map((o) =>
+        `<button type="button" class="quiz-option" data-val="${o[1]}">${o[0]}</button>`).join("")}</div>
+      <p class="quiz-feedback" role="status"></p></section>`;
+  }
+  function bindQuiz(mount, zone, ctxApi, onPass) {
+    const box = mount.querySelector(`[data-quiz="${zone}"]`);
+    if (!box) return;
+    const q = QUIZZES[zone][tier()];
+    const fb = box.querySelector(".quiz-feedback");
+    let step = 1;
+    box.querySelectorAll(".quiz-option").forEach((btn) => btn.addEventListener("click", (ev) => {
+      const v = Number(btn.dataset.val);
+      if (q.type === "order") {
+        if (v === step) {
+          btn.classList.add("correct"); btn.disabled = true; step++;
+          fb.textContent = step > q.options.length ? q.ok : `对啦，继续找第 ${step} 个。`;
+          SpaceAudio.playNote(step + 2);
+          if (step > q.options.length) {
+            quizPassed[zone] = true; SpaceAudio.playFanfare();
+            ctxApi.burstParticles(ev.clientX, ev.clientY, 20); if (onPass) onPass();
+          }
+        } else { btn.classList.add("wrong"); fb.textContent = "还不对。" + q.hint; SpaceAudio.playPop(); }
+      } else if (v === 1) {
+        btn.classList.add("correct"); quizPassed[zone] = true; fb.textContent = q.ok;
+        SpaceAudio.playFanfare(); ctxApi.burstParticles(ev.clientX, ev.clientY, 20);
+        box.querySelectorAll(".quiz-option").forEach((b) => (b.disabled = true));
+        if (onPass) onPass();
+      } else { btn.classList.add("wrong"); fb.textContent = "再试一次。" + q.hint; SpaceAudio.playPop(); }
+    }));
+  }
+
+  // 计时器登记，cleanup 统一清理
+  function makeTimers() {
+    const ids = [];
+    return {
+      after(ms, fn) { const id = setTimeout(fn, ms); ids.push(id); return id; },
+      clearAll() { ids.forEach(clearTimeout); ids.length = 0; },
+    };
+  }
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  function capture(el, e) {
+    try { if (el.setPointerCapture && e.pointerId !== undefined) el.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+
+  // ==================== 1. 行星展厅：指尖抚摸粒子 + 音高映射 + 冷暖边框 ====================
   function renderSolar(mount, ctxApi) {
-    let currentIdx = 3;
-    let toyActive = false;
+    const T = tier();
+    const badgeNeed = [0, 2, 3, 4][T];
+    const visible = T === 1 ? [0, 3, 5, 6] : PLANETS.map((_, i) => i);
+    let currentIdx = 3, toyActive = false;
     const visited = new Set(["earth"]);
+    const timers = makeTimers();
 
     mount.innerHTML = `
-      <div class="zone-panel solar-layout">
-        <div class="planet-stage">
-          <div class="planet-hero-box" id="planet-poke-area">
-            <div class="planet-hero-svg" id="planet-hero-svg"></div>
-            <div class="planet-tap-hint">👆 轻触星球，或点击右侧互动按钮</div>
+    <div class="zone-panel" data-tier="${T}">
+      <div class="planet-stage">
+        <div class="planet-hero-box" id="planet-hero">
+          <div class="planet-frame temperate" id="planet-frame">
+            <div class="planet-hero-img" id="planet-hero-img"></div>
+            <canvas class="stroke-canvas" id="stroke-canvas"></canvas>
           </div>
-          <div class="planet-info-card">
-            <div class="planet-title-row">
-              <span class="planet-name" id="planet-name"></span>
-              <span class="planet-nick" id="planet-nick"></span>
-            </div>
-            <p class="planet-story" id="planet-story"></p>
-            <button class="planet-toy-btn" id="planet-toy-btn" type="button"></button>
+          <div class="temp-scale" aria-hidden="true">
+            <span class="temp-cold">冷</span>
+            <div class="temp-track"><div class="temp-marker" id="temp-marker"></div></div>
+            <span class="temp-warm">暖</span>
+            <span class="temp-label" id="temp-label"></span>
           </div>
+          <p class="planet-tap-hint">指尖抚摸星球 · 上方音高、下方音低 · 轻点看特别之处</p>
         </div>
-        <div class="planet-carousel" id="planet-carousel">
-          ${PLANETS.map(
-            (p, idx) => `
-            <button class="planet-thumb ${idx === currentIdx ? "active" : ""}" data-idx="${idx}" type="button">
-              <div class="planet-thumb-icon">${SpaceArt.planetSVG(p.id, "happy", false)}</div>
-              <span class="planet-thumb-label">${p.name}</span>
-            </button>
-          `
-          ).join("")}
+        <div class="planet-info-card">
+          <div class="planet-title-row"><span class="planet-name" id="planet-name"></span>
+          <span class="planet-nick" id="planet-nick"></span></div>
+          <p class="planet-story" id="planet-story"></p>
+          <button class="planet-toy-btn" id="planet-toy-btn" type="button"></button>
+          ${zoneIntroHTML("solar")}${challengeHTML("solar")}${quizHTML("solar")}
         </div>
       </div>
-    `;
+      <div class="planet-carousel">
+        ${visible.map((idx) => { const p = PLANETS[idx]; return `
+          <button class="planet-thumb ${idx === currentIdx ? "active" : ""}" data-idx="${idx}" type="button" aria-label="${p.name}">
+            <span class="planet-thumb-icon">${SpaceArt.planetSVG(p.id)}</span>
+            <span class="planet-thumb-label">${p.name}</span></button>`; }).join("")}
+      </div>
+    </div>`;
 
-    const heroSvg = mount.querySelector("#planet-hero-svg");
+    const frame = mount.querySelector("#planet-frame");
+    const heroImg = mount.querySelector("#planet-hero-img");
+    const canvas = mount.querySelector("#stroke-canvas");
+    const cctx = canvas.getContext("2d");
     const nameEl = mount.querySelector("#planet-name");
     const nickEl = mount.querySelector("#planet-nick");
     const storyEl = mount.querySelector("#planet-story");
     const toyBtn = mount.querySelector("#planet-toy-btn");
-    const pokeArea = mount.querySelector("#planet-poke-area");
+    const tempMarker = mount.querySelector("#temp-marker");
+    const tempLabel = mount.querySelector("#temp-label");
     const thumbs = mount.querySelectorAll(".planet-thumb");
+
+    const storyText = (p, toy) =>
+      T === 1 ? (toy ? PLANET_EASY[p.id].toy : PLANET_EASY[p.id].story)
+      : T === 2 ? (toy ? PLANET_MID[p.id].toy : PLANET_MID[p.id].story)
+      : (toy ? p.toyStory : p.story) + " " + PLANET_DA[p.id];
 
     function updateView(speakIntro = true) {
       const p = PLANETS[currentIdx];
-      heroSvg.innerHTML = SpaceArt.planetSVG(p.id, toyActive ? "laugh" : "happy", toyActive);
+      heroImg.innerHTML = SpaceArt.planetSVG(p.id);
+      heroImg.classList.toggle("is-saturn", p.id === "saturn");
+      frame.className = "planet-frame " + (p.temp > 60 ? "warm" : p.temp < -40 ? "cool" : "temperate");
+      // 冷暖刻度：对数映射 −220℃…5500℃
+      const norm = clamp01((Math.log10(p.temp + 230) - Math.log10(10)) / (Math.log10(5730) - Math.log10(10)));
+      tempMarker.style.left = `${(norm * 100).toFixed(1)}%`;
+      tempLabel.textContent = p.tempLabel;
       nameEl.textContent = p.name;
       nickEl.textContent = p.nick;
-      storyEl.textContent = toyActive ? p.toyStory : p.story;
+      storyEl.textContent = storyText(p, toyActive);
       toyBtn.textContent = p.toyBtn;
-
-      thumbs.forEach((btn, i) => btn.classList.toggle("active", i === currentIdx));
-
-      if (speakIntro) {
-        SpaceAudio.speak(p.introKey);
-      }
+      thumbs.forEach((b) => b.classList.toggle("active", Number(b.dataset.idx) === currentIdx));
+      if (speakIntro) SpaceAudio.speak(p.introKey);
     }
-
     function triggerToy(ev) {
       const p = PLANETS[currentIdx];
       toyActive = !toyActive;
-      heroSvg.classList.remove("boing");
-      void heroSvg.offsetWidth;
-      heroSvg.classList.add("boing");
-
+      heroImg.classList.remove("boing"); void heroImg.offsetWidth; heroImg.classList.add("boing");
       SpaceAudio.playBoing();
-      const rect = pokeArea.getBoundingClientRect();
-      const bx = ev && ev.clientX ? ev.clientX : rect.left + rect.width / 2;
-      const by = ev && ev.clientY ? ev.clientY : rect.top + rect.height / 2;
-      ctxApi.burstParticles(bx, by, 18);
-
-      heroSvg.innerHTML = SpaceArt.planetSVG(p.id, "laugh", true);
-      storyEl.textContent = p.toyStory;
-      SpaceAudio.speak(p.toyKey);
-
+      const r = frame.getBoundingClientRect();
+      ctxApi.burstParticles(ev && ev.clientX ? ev.clientX : r.left + r.width / 2,
+                            ev && ev.clientY ? ev.clientY : r.top + r.height / 2, 16);
+      storyEl.textContent = storyText(p, toyActive);
+      if (toyActive) SpaceAudio.speak(p.toyKey);
       visited.add(p.id);
-      if (visited.size >= 3) {
-        ctxApi.awardBadge("solar");
-      }
+      if (visited.size >= badgeNeed) ctxApi.awardBadge("solar");
     }
-
-    pokeArea.addEventListener("click", triggerToy);
     toyBtn.addEventListener("click", triggerToy);
+    thumbs.forEach((btn) => btn.addEventListener("click", () => {
+      currentIdx = Number(btn.dataset.idx); toyActive = false;
+      SpaceAudio.playPop(); visited.add(PLANETS[currentIdx].id);
+      updateView(true);
+      if (visited.size >= badgeNeed) ctxApi.awardBadge("solar");
+    }));
 
-    thumbs.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.idx);
-        currentIdx = idx;
-        toyActive = false;
-        SpaceAudio.playPop();
-        visited.add(PLANETS[idx].id);
-        updateView(true);
-        if (visited.size >= 3) {
-          ctxApi.awardBadge("solar");
-        }
+    // ---- 指尖抚摸：粒子尾迹 + 纵向位置映射音高 ----
+    let particles = [], raf = null, stroking = false;
+    let downAt = 0, downX = 0, downY = 0, lastX = 0, lastY = 0, moved = 0;
+    function sizeCanvas() {
+      const r = frame.getBoundingClientRect();
+      canvas.width = Math.max(2, r.width); canvas.height = Math.max(2, r.height);
+    }
+    sizeCanvas();
+    const onResize = () => sizeCanvas();
+    window.addEventListener("resize", onResize);
+    function spawn(x, y, speed) {
+      const warm = frame.classList.contains("warm");
+      for (let i = 0; i < 3; i++) particles.push({
+        x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 14,
+        vx: (Math.random() - 0.5) * 0.7, vy: -0.4 - Math.random() * 0.9 - speed,
+        r: 1.4 + Math.random() * 2.6, life: 1,
+        color: warm ? "232,196,138" : "168,196,232",
       });
+      if (particles.length > 260) particles.splice(0, particles.length - 260);
+    }
+    function loop() {
+      cctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter((pt) => pt.life > 0);
+      for (const pt of particles) {
+        pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.022;
+        cctx.beginPath();
+        cctx.fillStyle = `rgba(${pt.color},${(pt.life * 0.85).toFixed(3)})`;
+        cctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); cctx.fill();
+      }
+      raf = particles.length ? requestAnimationFrame(loop) : null;
+    }
+    function strokeAt(e) {
+      const r = frame.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const dist = Math.hypot(x - lastX, y - lastY);
+      moved += dist;
+      const speed = clamp01(dist / 46);
+      spawn(x, y, speed);
+      if (!raf) raf = requestAnimationFrame(loop);
+      SpaceAudio.playStroke(clamp01(y / r.height), 0.25 + speed * 0.75);
+      lastX = x; lastY = y;
+    }
+    frame.addEventListener("pointerdown", (e) => {
+      SpaceAudio.ensureContext();
+      stroking = true; moved = 0; downAt = performance.now();
+      downX = e.clientX; downY = e.clientY;
+      const r = frame.getBoundingClientRect();
+      lastX = e.clientX - r.left; lastY = e.clientY - r.top;
+      capture(frame, e);
+      strokeAt(e);
     });
+    frame.addEventListener("pointermove", (e) => {
+      if (stroking || e.pointerType === "mouse") strokeAt(e);
+    });
+    function endStroke(e) {
+      if (!stroking) return;
+      stroking = false;
+      SpaceAudio.resetStroke();
+      // 轻点（移动小、时间短）= 看特别之处；抚摸拖动不误触
+      if (moved < 14 && performance.now() - downAt < 420) triggerToy(e);
+    }
+    frame.addEventListener("pointerup", endStroke);
+    frame.addEventListener("pointercancel", () => { stroking = false; SpaceAudio.resetStroke(); });
 
+    bindQuiz(mount, "solar", ctxApi);
     updateView(true);
+    return () => { timers.clearAll(); if (raf) cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); };
   }
 
-  // ==================== 2. 白天和黑夜 ====================
+  // ==================== 2. 昼夜之间：手拨地球，晨昏线固定，声景交叉 ====================
   function renderDayNight(mount, ctxApi) {
-    let angle = 0;
-    let triedDay = false;
-    let triedNight = false;
+    const T = tier();
+    let angle = 0;              // 小房子相对太阳方向的转角：0=正对太阳(白天) 180=背对(黑夜)
+    let triedDay = false, triedNight = false, zoneState = "day";
+    const timers = makeTimers();
 
     mount.innerHTML = `
-      <div class="zone-panel">
-        <div class="daynight-stage">
-          <div class="dn-sky-viewport" id="dn-viewport">
-            <svg viewBox="0 0 620 340" width="100%" height="100%" id="dn-svg">
-              <defs>
-                <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#fff59d" stop-opacity="1"/>
-                  <stop offset="55%" stop-color="#ffb300" stop-opacity="0.7"/>
-                  <stop offset="100%" stop-color="#ff8f00" stop-opacity="0"/>
-                </radialGradient>
-              </defs>
-              <circle cx="95" cy="170" r="92" fill="url(#sunGlow)"/>
-              <polygon points="145,120 430,45 430,295 145,220" fill="rgba(255,238,136,0.16)"/>
-              <g transform="translate(20, 95) scale(0.75)">
-                ${SpaceArt.planetSVG("sun", "happy", false)}
-              </g>
-
-              <g id="dn-night-stars" opacity="0.85">
-                <text x="530" y="68" font-size="22">✨</text>
-                <text x="568" y="135" font-size="18">⭐</text>
-                <text x="520" y="275" font-size="22">🌙</text>
-                <text x="565" y="225" font-size="18">✨</text>
-              </g>
-
-              <g id="dn-earth-rot" transform="translate(410, 170)">
-                <circle cx="0" cy="0" r="96" fill="#2596ff" stroke="#8be9ff" stroke-width="4"/>
-                <path d="M-55 -45 Q-15 -65 10 -30 Q35 5 -20 45 Q-65 30 -55 -45 Z" fill="#4ad672"/>
-                <path d="M25 -35 Q68 -20 62 32 Q35 65 18 35 Z" fill="#52df7a"/>
-                <g id="panda-marker" transform="rotate(0)">
-                  <rect x="-118" y="-16" width="24" height="32" rx="8" fill="#fff3d1" stroke="#ff8a3d" stroke-width="3"/>
-                  <text id="panda-icon" x="-148" y="12" font-size="36">🐼</text>
-                  <text id="panda-state-bubble" x="-165" y="-22" font-size="24">🎋</text>
-                </g>
-              </g>
-
-              <path d="M410 74 A96 96 0 0 1 410 266 Z" fill="rgba(7, 11, 38, 0.72)" pointer-events="none"/>
-              <text x="275" y="42" fill="#ffe66d" font-size="20" font-weight="900">☀️ 面向太阳 = 白天</text>
-              <text x="435" y="42" fill="#a6baff" font-size="20" font-weight="900">🌙 背对太阳 = 黑夜</text>
-            </svg>
-          </div>
-
-          <div class="dn-controls-box">
-            <div class="dn-status-pill" id="dn-status-pill">☀️ 明亮的白天</div>
-            <p style="font-size:clamp(16px,1.8vw,22px);font-weight:700;line-height:1.4;color:#dce4ff;" id="dn-desc">
-              请拖动下方圆球转转地球，观察小熊猫转到背光面时的变化。
-            </p>
-            <input type="range" min="0" max="180" value="0" class="kid-slider" id="dn-slider" aria-label="旋转地球滑块" />
-            <div class="dn-quick-btns">
-              <button class="chunky-action-btn sun-btn" id="btn-go-day" type="button">☀️ 转到白天</button>
-              <button class="chunky-action-btn night-btn" id="btn-go-night" type="button">🌙 转到黑夜</button>
+    <div class="zone-panel" data-tier="${T}">
+      <div class="daynight-stage">
+        <div class="dn-left">
+        <div class="dn-scene" id="dn-scene" role="slider" aria-label="手拨地球" aria-valuemin="0" aria-valuemax="360" tabindex="0">
+          <div class="dn-sun">${SpaceArt.planetSVG("sun")}</div>
+          <div class="dn-sunbeam"></div>
+          <div class="dn-earth" id="dn-earth">
+            <div class="dn-earth-surface" id="dn-surface">${SpaceArt.planetSVG("earth")}</div>
+            <div class="dn-terminator"></div>
+            <div class="dn-home" id="dn-home" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="34" height="34"><path d="M6 20 L20 8 L34 20" fill="none" stroke="#f2eee5" stroke-width="2.4"/><rect x="11" y="20" width="18" height="13" fill="#e8e2d4"/><rect x="17" y="25" width="6" height="8" fill="#0a0e16"/></svg>
             </div>
           </div>
+          <p class="dn-drag-hint">左右手拨地球</p>
+        </div>
+        <div class="dn-legend" aria-hidden="true">
+          <span class="dn-legend-item"><i class="dn-swatch day"></i>面向太阳 · 白天</span>
+          <span class="dn-legend-item"><i class="dn-swatch dusk"></i>晨昏线 · 固定不动</span>
+          <span class="dn-legend-item"><i class="dn-swatch night"></i>背对太阳 · 黑夜</span>
+        </div>
+        </div>
+        <div class="dn-controls-box">
+          <div class="dn-status-pill" id="dn-status">明亮的白天</div>
+          <p class="zone-body-text" id="dn-desc"></p>
+          ${T > 1 ? `<input type="range" min="0" max="360" value="0" class="kid-slider" id="dn-slider" aria-label="旋转地球">` : ""}
+          ${T < 3 ? `<div class="dn-quick-btns">
+            <button class="chunky-action-btn" id="btn-go-day" type="button">转到白天</button>
+            <button class="chunky-action-btn" id="btn-go-night" type="button">转到黑夜</button></div>` : ""}
+          ${zoneIntroHTML("daynight")}${challengeHTML("daynight")}${quizHTML("daynight")}
         </div>
       </div>
-    `;
+    </div>`;
 
-    const viewport = mount.querySelector("#dn-viewport");
-    const slider = mount.querySelector("#dn-slider");
-    const pandaMarker = mount.querySelector("#panda-marker");
-    const bubble = mount.querySelector("#panda-state-bubble");
-    const statusPill = mount.querySelector("#dn-status-pill");
+    const scene = mount.querySelector("#dn-scene");
+    const earth = mount.querySelector("#dn-earth");
+    const surface = mount.querySelector("#dn-surface");
+    const home = mount.querySelector("#dn-home");
+    const statusEl = mount.querySelector("#dn-status");
     const descEl = mount.querySelector("#dn-desc");
+    const slider = mount.querySelector("#dn-slider");
 
-    function applyAngle(deg, announce = false) {
-      angle = deg;
-      slider.value = String(deg);
-      pandaMarker.setAttribute("transform", `rotate(${deg})`);
-
-      const isNight = deg > 95;
-      if (isNight) {
-        viewport.style.background = "linear-gradient(90deg, #253678 0%, #090e2c 100%)";
-        bubble.textContent = "💤";
-        statusPill.textContent = "🌙 安静的黑夜 · 小熊猫休息";
-        descEl.textContent = "小熊猫转到了背对太阳的一面，照不到阳光的地方变成了安静的黑夜。";
-        triedNight = true;
-        if (announce) {
-          SpaceAudio.playSparkle(2);
-          SpaceAudio.speak("dn_night");
-        }
-      } else {
-        viewport.style.background = "linear-gradient(90deg, #4fc3f7 0%, #1b3a8a 100%)";
-        bubble.textContent = "🎋";
-        statusPill.textContent = "☀️ 明亮的白天 · 阳光照耀";
-        descEl.textContent = "小熊猫转到了面向太阳的一面，温暖的阳光照耀大地，现在是明亮的白天。";
-        triedDay = true;
-        if (announce) {
-          SpaceAudio.playSparkle(5);
-          SpaceAudio.speak("dn_day");
-        }
-      }
-
-      if (triedDay && triedNight) {
-        ctxApi.awardBadge("daynight");
-      }
-    }
-
-    let lastWasNight = false;
-    slider.addEventListener("input", () => {
-      const val = Number(slider.value);
-      const nowNight = val > 95;
-      const crossed = nowNight !== lastWasNight;
-      lastWasNight = nowNight;
-      applyAngle(val, crossed);
-    });
-
-    mount.querySelector("#btn-go-day").addEventListener("click", () => {
-      lastWasNight = false;
-      applyAngle(0, true);
-    });
-
-    mount.querySelector("#btn-go-night").addEventListener("click", () => {
-      lastWasNight = true;
-      applyAngle(180, true);
-    });
-
-    viewport.addEventListener("click", (e) => {
-      ctxApi.burstParticles(e.clientX, e.clientY, 12);
-      const target = angle > 95 ? 0 : 180;
-      lastWasNight = target > 95;
-      applyAngle(target, true);
-    });
-
-    applyAngle(0, false);
-    SpaceAudio.speak("dn_intro");
-  }
-
-  // ==================== 3. 月亮变变变 & 月球大跳高 ====================
-  function renderMoon(mount, ctxApi) {
-    const PHASES = [
-      {
-        id: "new",
-        voiceKey: "moon_new",
-        label: "🌑 新月",
-        title: "新月 · 看不见的月亮",
-        desc: "月亮运行到太阳和地球中间，明亮的一面背对着我们，所以在夜空里看不见它。",
-        svg: `
-          <circle cx="110" cy="110" r="76" fill="#232c5c" stroke="#5b6bb0" stroke-width="4" stroke-dasharray="10 8"/>
-          <text x="86" y="122" font-size="42">🌑</text>
-        `,
-      },
-      {
-        id: "crescent",
-        voiceKey: "moon_crescent",
-        label: "🌙 峨眉月",
-        title: "峨眉月 · 弯弯像小船",
-        desc: "弯弯的月牙露出细细的亮边，就像一艘弯弯的小船，轻轻挂在夜空上。",
-        svg: `
-          <circle cx="110" cy="110" r="76" fill="#1b224a"/>
-          <path d="M110 34 A76 76 0 0 1 110 186 A48 76 0 0 0 110 34 Z" fill="#ffe66d"/>
-          <text x="132" y="120" font-size="34">⛵</text>
-        `,
-      },
-      {
-        id: "half",
-        voiceKey: "moon_half",
-        label: "🌓 上弦月",
-        title: "上弦月 · 半圆像西瓜",
-        desc: "月亮亮起了半张圆圆的脸庞，就像半块切开的甜甜西瓜。",
-        svg: `
-          <circle cx="110" cy="110" r="76" fill="#1b224a"/>
-          <path d="M110 34 A76 76 0 0 1 110 186 Z" fill="#ffe66d"/>
-          <circle cx="136" cy="98" r="5" fill="#4a3508"/>
-          <path d="M128 115 Q140 125 152 115" stroke="#4a3508" stroke-width="4" stroke-linecap="round" fill="none"/>
-        `,
-      },
-      {
-        id: "full",
-        voiceKey: "moon_full",
-        label: "🌕 满月",
-        title: "满月 · 圆圆像玉盘",
-        desc: "十五的月亮又大又圆，像一面明亮的玉盘，古人还想象上面住着可爱的玉兔呢。",
-        svg: `
-          <circle cx="110" cy="110" r="78" fill="#ffe66d" stroke="#fff7bf" stroke-width="6"/>
-          <circle cx="76" cy="84" r="14" fill="#f2ca46" opacity="0.55"/>
-          <circle cx="144" cy="138" r="18" fill="#f2ca46" opacity="0.5"/>
-          <circle cx="88" cy="112" r="5.5" fill="#4a3508"/>
-          <circle cx="122" cy="112" r="5.5" fill="#4a3508"/>
-          <path d="M94 126 Q105 138 116 126" stroke="#4a3508" stroke-width="4" stroke-linecap="round" fill="none"/>
-          <text x="128" y="88" font-size="42">🐰</text>
-        `,
-      },
-    ];
-
-    let phaseIdx = 1;
-    let phaseCount = 0;
-    let jumpedMoon = false;
-
-    mount.innerHTML = `
-      <div class="zone-panel">
-        <div class="moon-layout">
-          <div class="moon-phase-card">
-            <h3 id="moon-phase-title" class="zone-sub-heading gold"></h3>
-            <svg viewBox="0 0 220 220" class="moon-svg-hero" id="moon-svg-box"></svg>
-            <p id="moon-phase-desc" class="zone-body-text center"></p>
-            <div class="moon-phase-btns" id="moon-phase-btns">
-              ${PHASES.map(
-                (p, i) => `
-                <button class="phase-btn ${i === phaseIdx ? "active" : ""}" data-idx="${i}" type="button">
-                  <span>${p.label}</span>
-                </button>
-              `
-              ).join("")}
-            </div>
-          </div>
-
-          <div class="moon-jump-card">
-            <h3 class="zone-sub-heading cyan">🦘 地月跳高对比：轻触宇航员</h3>
-            <div class="gravity-arena">
-              <div class="gravity-lane earth-lane" id="lane-earth">
-                <span class="lane-label">🌍 在地球上跳</span>
-                <div class="jumper-sprite" id="jumper-earth">🧑‍🚀</div>
-              </div>
-              <div class="gravity-lane moon-lane" id="lane-moon">
-                <span class="lane-label">🌕 在月球上跳</span>
-                <div class="jumper-sprite" id="jumper-moon">🧑‍🚀</div>
-              </div>
-            </div>
-            <p class="zone-hint-text">
-              分别点击左右两侧的宇航员，感受地球与月球引力的不同吧！
-            </p>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const titleEl = mount.querySelector("#moon-phase-title");
-    const svgBox = mount.querySelector("#moon-svg-box");
-    const descEl = mount.querySelector("#moon-phase-desc");
-    const phaseBtns = mount.querySelectorAll(".phase-btn");
-
-    function renderPhase(speakNow = true) {
-      const p = PHASES[phaseIdx];
-      titleEl.textContent = p.title;
-      svgBox.innerHTML = p.svg;
-      descEl.textContent = p.desc;
-      phaseBtns.forEach((b, i) => b.classList.toggle("active", i === phaseIdx));
-      if (speakNow) {
-        SpaceAudio.playSparkle(phaseIdx + 2);
-        SpaceAudio.speak(p.voiceKey);
-      }
-    }
-
-    phaseBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        phaseIdx = Number(btn.dataset.idx);
-        phaseCount++;
-        renderPhase(true);
-        if (phaseCount >= 2 && jumpedMoon) ctxApi.awardBadge("moon");
-      });
-    });
-
-    svgBox.addEventListener("click", (e) => {
-      phaseIdx = (phaseIdx + 1) % PHASES.length;
-      phaseCount++;
-      ctxApi.burstParticles(e.clientX, e.clientY, 14);
-      renderPhase(true);
-      if (phaseCount >= 2 && jumpedMoon) ctxApi.awardBadge("moon");
-    });
-
-    const jumperEarth = mount.querySelector("#jumper-earth");
-    const jumperMoon = mount.querySelector("#jumper-moon");
-
-    mount.querySelector("#lane-earth").addEventListener("click", () => {
-      jumperEarth.classList.remove("jump-earth");
-      void jumperEarth.offsetWidth;
-      jumperEarth.classList.add("jump-earth");
-      SpaceAudio.playPop();
-      SpaceAudio.speak("jump_earth");
-    });
-
-    mount.querySelector("#lane-moon").addEventListener("click", (e) => {
-      jumperMoon.classList.remove("jump-moon");
-      void jumperMoon.offsetWidth;
-      jumperMoon.classList.add("jump-moon");
-      jumpedMoon = true;
-      SpaceAudio.playBoing();
-      ctxApi.burstParticles(e.clientX, e.clientY - 60, 16);
-      SpaceAudio.speak("jump_moon");
-      if (phaseCount >= 1) ctxApi.awardBadge("moon");
-    });
-
-    renderPhase(false);
-    SpaceAudio.speak("moon_intro");
-  }
-
-  // ==================== 4. 造火箭去太空 ====================
-  function renderRocket(mount, ctxApi) {
-    const state = {
-      noseColor: "#ff5e7e",
-      bodyColor: "#ffffff",
-      wingColor: "#47e5ff",
-      fuel: 0,
-      launching: false,
+    const DESC = {
+      day: ["", "白天啦，小房子晒到太阳。", "小房子转到面向太阳的一面，阳光照到这里，所以是白天。听听鸟鸣。", "原理：这一面正对太阳接收阳光；继续自转，它会进入黑夜。"],
+      dusk: ["", "天快黑啦，光慢慢变少。", "小房子走到晨昏线附近，阳光斜斜地照过来，是清晨或傍晚。", "晨昏线在空间中位置固定，是地球自转让地点轮流穿过它。"],
+      night: ["", "黑夜啦，小房子要休息了。", "小房子转到背对太阳的一面，照不到阳光，所以是黑夜。听听虫鸣。", "原理：地球自转使同一地点轮流面向、背对太阳，形成昼夜交替。"],
     };
 
+    function applyAngle(deg, announce = false) {
+      angle = ((deg % 360) + 360) % 360;
+      const rad = (angle * Math.PI) / 180;
+      const light = (Math.cos(rad) + 1) / 2;       // 1=正午 0=午夜
+      // 地表随转角转动；晨昏线（.dn-terminator）固定在右侧暗面，不随转
+      surface.style.transform = `rotate(${angle}deg) scale(1.88)`;
+      const R = earth.clientWidth / 2 || 130;
+      const hx = -Math.cos(rad) * R * 0.82, hy = Math.sin(rad) * R * 0.82;
+      home.style.transform = `translate(calc(-50% + ${hx}px), calc(-50% + ${hy}px))`;
+      scene.style.setProperty("--dn-light", light.toFixed(3));
+      if (slider && document.activeElement !== slider) slider.value = String(Math.round(angle));
+      scene.setAttribute("aria-valuenow", String(Math.round(angle)));
+
+      const state = light > 0.68 ? "day" : light < 0.32 ? "night" : "dusk";
+      statusEl.textContent = state === "day" ? "明亮的白天" : state === "night" ? "安静的黑夜" : "晨昏时分";
+      descEl.textContent = DESC[state][T];
+      // 声景：按光照交叉，白天鸟鸣 / 夜晚虫鸣，晨昏最弱
+      SpaceAudio.setSoundscape(light >= 0.5 ? "day" : "night", 0.14 + Math.abs(light - 0.5) * 0.8);
+
+      if (state === "day") triedDay = true;
+      if (state === "night") triedNight = true;
+      if (announce && state !== zoneState && state !== "dusk") {
+        SpaceAudio.speak(state === "day" ? "dn_day" : "dn_night");
+      }
+      zoneState = state;
+      if (triedDay && triedNight) ctxApi.awardBadge("daynight");
+    }
+
+    // 手拨：水平拖动转地球
+    let dragging = false, lastClientX = 0;
+    scene.addEventListener("pointerdown", (e) => {
+      SpaceAudio.ensureContext(); dragging = true; lastClientX = e.clientX;
+      capture(scene, e);
+    });
+    scene.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastClientX; lastClientX = e.clientX;
+      applyAngle(angle + dx * 0.55, true);
+    });
+    const endDrag = () => { dragging = false; };
+    scene.addEventListener("pointerup", endDrag);
+    scene.addEventListener("pointercancel", endDrag);
+    scene.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { applyAngle(angle + 15, true); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { applyAngle(angle - 15, true); e.preventDefault(); }
+    });
+    if (slider) slider.addEventListener("input", () => applyAngle(Number(slider.value), true));
+
+    function animateTo(target) {
+      const from = angle;
+      let delta = ((target - from + 540) % 360) - 180;
+      const t0 = performance.now(), dur = 750;
+      (function step(now) {
+        if (!mount.isConnected) return;
+        const k = Math.min(1, (now - t0) / dur);
+        applyAngle(from + delta * (1 - Math.pow(1 - k, 3)), k === 1);
+        if (k < 1) requestAnimationFrame(step);
+      })(t0);
+    }
+    const btnDay = mount.querySelector("#btn-go-day");
+    const btnNight = mount.querySelector("#btn-go-night");
+    if (btnDay) btnDay.addEventListener("click", () => { SpaceAudio.playPop(); animateTo(0); });
+    if (btnNight) btnNight.addEventListener("click", () => { SpaceAudio.playPop(); animateTo(180); });
+
+    bindQuiz(mount, "daynight", ctxApi);
+    applyAngle(0, false);
+    SpaceAudio.speak("dn_intro");
+    return () => { timers.clearAll(); SpaceAudio.stopSoundscape(); };
+  }
+
+  // ==================== 3. 月相观测：拖动连续月相 + 蓄力跳高对比 ====================
+  const PHASES = [
+    { id: "new", t: 0, label: "新月", title: "新月 · 看不见的月亮", voiceKey: "moon_new",
+      easy: "月亮躲起来啦，夜空里看不见它。",
+      mid: "月亮亮面背对我们，所以看不见。",
+      da: "月亮运行到太阳和地球中间，明亮的一面背对我们，所以看不见。原理：月相来自日、地、月相对位置改变。" },
+    { id: "crescent", t: 0.2, label: "峨眉月", title: "峨眉月 · 弯弯像小船", voiceKey: "moon_crescent",
+      easy: "弯弯的月牙，像一艘小船。",
+      mid: "太阳只照亮一小条弯边，所以像小船。",
+      da: "我们只看到一小条被照亮的弯边。原理：月相来自日、地、月相对位置改变。" },
+    { id: "half", t: 0.5, label: "上弦月", title: "上弦月 · 半圆像西瓜", voiceKey: "moon_half",
+      easy: "月亮亮了一半，像半块甜甜的西瓜。",
+      mid: "我们看到一半亮面，像半块西瓜。",
+      da: "我们看到一半亮面。原理：月相来自日、地、月相对位置改变。" },
+    { id: "full", t: 1, label: "满月", title: "满月 · 圆圆像玉盘", voiceKey: "moon_full",
+      easy: "圆圆的满月像玉盘。",
+      mid: "亮面正对我们，所以月亮又圆又亮。",
+      da: "亮面正对我们，月亮又圆又亮。原理：月相来自日、地、月相对位置改变。" },
+  ];
+  function moonLitPath(t, cx = 110, cy = 110, R = 78) {
+    // t: 0 新月 → 1 满月。亮面 = 右半圆 + 晨昏椭圆弧
+    const rx = Math.max(0.01, R * Math.abs(Math.cos(Math.PI * t)));
+    const sweep = t < 0.5 ? 0 : 1;
+    return `M ${cx} ${cy - R} A ${R} ${R} 0 0 1 ${cx} ${cy + R} A ${rx.toFixed(2)} ${R} 0 0 ${sweep} ${cx} ${cy - R} Z`;
+  }
+  const astronautSVG = (color) => `<svg viewBox="0 0 60 84" width="46" height="64" aria-hidden="true">
+    <circle cx="30" cy="16" r="12" fill="none" stroke="${color}" stroke-width="2.4"/>
+    <circle cx="30" cy="16" r="6.5" fill="#0a0e16"/>
+    <path d="M30 28 L30 52 M30 36 L14 46 M30 36 L46 30 M30 52 L18 74 M30 52 L42 74" stroke="${color}" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+    <rect x="38" y="30" width="9" height="18" rx="2" fill="none" stroke="${color}" stroke-width="2"/></svg>`;
+
+  function renderMoon(mount, ctxApi) {
+    const T = tier();
+    const needPhases = [0, 1, 2, 4][T];
+    const visiblePhases = T === 1 ? [1, 3] : [0, 1, 2, 3];
+    let t = 0.2, phaseCount = 0, jumped = false, lastNamed = "crescent";
+    const timers = makeTimers();
+
     mount.innerHTML = `
-      <div class="zone-panel">
-        <div class="rocket-layout">
-          <div class="rocket-pad" id="rocket-pad">
-            <div class="countdown-banner" id="countdown-banner">
-              🛠️ 准备拼装小火箭
-            </div>
-            <div class="rocket-assembly" id="rocket-assembly"></div>
+    <div class="zone-panel" data-tier="${T}">
+      <div class="moon-layout">
+        <div class="moon-phase-card">
+          <h3 class="zone-sub-heading" id="moon-title"></h3>
+          <div class="moon-drag" id="moon-drag" role="slider" aria-label="拖动改变月相" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+            <svg viewBox="0 0 220 220" class="moon-svg-hero" id="moon-svg">
+              <defs><clipPath id="moon-clip"><circle cx="110" cy="110" r="78"/></clipPath></defs>
+              <circle cx="110" cy="110" r="78" fill="#141a2e"/>
+              <g clip-path="url(#moon-clip)">
+                <path id="moon-lit" fill="#e8e2d4"/>
+                <circle cx="82" cy="88" r="11" fill="#0a0e16" opacity=".14"/>
+                <circle cx="140" cy="136" r="14" fill="#0a0e16" opacity=".12"/>
+                <circle cx="128" cy="76" r="7" fill="#0a0e16" opacity=".12"/>
+              </g>
+              <circle cx="110" cy="110" r="78" fill="none" stroke="rgba(242,238,229,.35)" stroke-width="1.2"/>
+            </svg>
+            <p class="moon-drag-hint">左右拖动月亮，亮面连续变化</p>
           </div>
-
-          <div class="rocket-builder-controls">
-            <div class="part-row">
-              <span class="part-row-label">🔺 火箭头</span>
-              <button class="swatch-btn selected" data-part="noseColor" data-val="#ff5e7e" style="background:#ff5e7e;">草莓红</button>
-              <button class="swatch-btn" data-part="noseColor" data-val="#ffd447" style="background:#e6a800;">柠檬黄</button>
-              <button class="swatch-btn" data-part="noseColor" data-val="#b57bff" style="background:#8c4ce8;">葡萄紫</button>
-            </div>
-
-            <div class="part-row">
-              <span class="part-row-label">🛸 火箭肚</span>
-              <button class="swatch-btn selected" data-part="bodyColor" data-val="#ffffff" style="background:#5a6b9c;">云朵白</button>
-              <button class="swatch-btn" data-part="bodyColor" data-val="#70e1ff" style="background:#1c8db8;">天空蓝</button>
-              <button class="swatch-btn" data-part="bodyColor" data-val="#7bf1a8" style="background:#219e59;">薄荷绿</button>
-            </div>
-
-            <div class="part-row">
-              <span class="part-row-label">⚡ 小尾翼</span>
-              <button class="swatch-btn selected" data-part="wingColor" data-val="#47e5ff" style="background:#179cb8;">闪电青</button>
-              <button class="swatch-btn" data-part="wingColor" data-val="#ff8a3d" style="background:#d96216;">活力橙</button>
-              <button class="swatch-btn" data-part="wingColor" data-val="#ff66a3" style="background:#c93471;">糖果粉</button>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
-              <div style="display:flex;justify-content:space-between;font-weight:900;font-size:18px;">
-                <span>⛽ 推进能量槽</span>
-                <span id="fuel-text">0%</span>
-              </div>
-              <div class="fuel-bar-wrap">
-                <div class="fuel-bar-fill" id="fuel-bar-fill"></div>
-              </div>
-            </div>
-
-            <div style="display:flex;gap:14px;margin-top:4px;">
-              <button class="giant-cta-btn small" id="btn-fuel-or-launch" type="button" style="flex:1;">
-                ⛽ 点击注入推进能量
-              </button>
-            </div>
+          <p class="zone-body-text center" id="moon-desc"></p>
+          <input type="range" min="0" max="1000" value="200" class="kid-slider" id="moon-slider" aria-label="月相进度">
+          <div class="moon-phase-btns">
+            ${visiblePhases.map((i) => `<button class="phase-btn" data-idx="${i}" type="button">${PHASES[i].label}</button>`).join("")}
           </div>
         </div>
+        <div class="moon-jump-card">
+          <h3 class="zone-sub-heading">地月跳高对比 · 按住蓄力，松手起跳</h3>
+          <div class="gravity-arena" id="gravity-arena">
+            <div class="gravity-lane earth-lane">
+              <span class="lane-label">地球</span>
+              <div class="height-mark" id="mark-earth"></div>
+              <div class="jumper" id="jumper-earth">${astronautSVG("#e8e2d4")}</div>
+              <div class="lane-ground earth-ground"></div>
+            </div>
+            <div class="gravity-lane moon-lane">
+              <span class="lane-label">月球 · 引力约六分之一</span>
+              <div class="height-mark" id="mark-moon"></div>
+              <div class="jumper" id="jumper-moon">${astronautSVG("#c8a96a")}</div>
+              <div class="lane-ground moon-ground"></div>
+            </div>
+          </div>
+          <div class="charge-wrap"><div class="charge-fill" id="charge-fill"></div></div>
+          <button class="chunky-action-btn charge-btn" id="charge-btn" type="button">按住蓄力</button>
+          <p class="zone-hint-text" id="jump-result">${["", "按住按钮蓄力，松手看谁跳得高。", "同样的力气，左右比一比：为什么月球上跳得更高？", "月球引力约为地球六分之一，同样的力气跳得约六倍高。"][T]}</p>
+          ${zoneIntroHTML("moon")}${challengeHTML("moon")}${quizHTML("moon")}
+        </div>
       </div>
-    `;
+    </div>`;
+
+    const titleEl = mount.querySelector("#moon-title");
+    const descEl = mount.querySelector("#moon-desc");
+    const litPath = mount.querySelector("#moon-lit");
+    const slider = mount.querySelector("#moon-slider");
+    const dragEl = mount.querySelector("#moon-drag");
+    const phaseBtns = mount.querySelectorAll(".phase-btn");
+
+    function nearestPhase(v) {
+      return PHASES.reduce((best, p) => (Math.abs(p.t - v) < Math.abs(best.t - v) ? p : best), PHASES[0]);
+    }
+    function renderPhase(speakNamed = false) {
+      litPath.setAttribute("d", moonLitPath(t));
+      const p = nearestPhase(t);
+      const near = Math.abs(p.t - t) < 0.09;
+      titleEl.textContent = near ? p.title : `月亮亮面约 ${Math.round(t * 100)}%`;
+      descEl.textContent = near
+        ? (T === 1 ? p.easy : T === 2 ? p.mid : p.da)
+        : "继续拖，亮面还在一点点变化。";
+      if (document.activeElement !== slider) slider.value = String(Math.round(t * 1000));
+      dragEl.setAttribute("aria-valuenow", String(Math.round(t * 100)));
+      phaseBtns.forEach((b) => b.classList.toggle("active", near && PHASES[Number(b.dataset.idx)].id === p.id));
+      if (speakNamed && near && p.id !== lastNamed) {
+        lastNamed = p.id; phaseCount++;
+        SpaceAudio.playSparkle(PHASES.indexOf(p) + 2);
+        SpaceAudio.speak(p.voiceKey);
+        if (phaseCount >= needPhases && jumped) ctxApi.awardBadge("moon");
+      }
+    }
+    function animateT(target, speak = true) {
+      const from = t, t0 = performance.now(), dur = 550;
+      (function step(now) {
+        if (!mount.isConnected) return;
+        const k = Math.min(1, (now - t0) / dur);
+        t = from + (target - from) * (1 - Math.pow(1 - k, 3));
+        renderPhase(k === 1 && speak);
+        if (k < 1) requestAnimationFrame(step);
+      })(t0);
+    }
+    phaseBtns.forEach((btn) => btn.addEventListener("click", () => {
+      const p = PHASES[Number(btn.dataset.idx)];
+      lastNamed = ""; animateT(p.t);
+    }));
+    slider.addEventListener("input", () => { t = Number(slider.value) / 1000; renderPhase(false); });
+    slider.addEventListener("change", () => renderPhase(true));
+    let dragging = false, startX = 0, startT = 0;
+    dragEl.addEventListener("pointerdown", (e) => {
+      SpaceAudio.ensureContext(); dragging = true; startX = e.clientX; startT = t;
+      capture(dragEl, e);
+    });
+    dragEl.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const w = dragEl.clientWidth || 300;
+      t = clamp01(startT + (e.clientX - startX) / (w * 0.85));
+      renderPhase(false);
+    });
+    const endMoonDrag = () => { if (dragging) { dragging = false; renderPhase(true); } };
+    dragEl.addEventListener("pointerup", endMoonDrag);
+    dragEl.addEventListener("pointercancel", endMoonDrag);
+    dragEl.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { t = clamp01(t + 0.06); renderPhase(true); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { t = clamp01(t - 0.06); renderPhase(true); e.preventDefault(); }
+    });
+
+    // ---- 蓄力跳高：同一蓄力，地球 h / 月球约 6h（封顶 arena 高度） ----
+    const chargeBtn = mount.querySelector("#charge-btn");
+    const chargeFill = mount.querySelector("#charge-fill");
+    const jumperEarth = mount.querySelector("#jumper-earth");
+    const jumperMoon = mount.querySelector("#jumper-moon");
+    const markEarth = mount.querySelector("#mark-earth");
+    const markMoon = mount.querySelector("#mark-moon");
+    const resultEl = mount.querySelector("#jump-result");
+    const arena = mount.querySelector("#gravity-arena");
+    let charging = false, chargeStart = 0, chargeRaf = null, jumpCount = 0;
+
+    function chargeLoop() {
+      if (!charging) return;
+      const k = clamp01((performance.now() - chargeStart) / 1200);
+      chargeFill.style.width = `${k * 100}%`;
+      chargeBtn.textContent = k >= 1 ? "蓄满了，松手起跳" : "蓄力中……";
+      chargeRaf = requestAnimationFrame(chargeLoop);
+    }
+    function doJump(charge) {
+      const arenaH = arena.clientHeight || 260;
+      const earthH = 26 + charge * 44;                       // 地球跳高（px）
+      const moonH = Math.min(arenaH - 92, earthH * 6);       // 月球约 6 倍，封顶
+      const anim = (el, h, dur) => el.animate(
+        [{ transform: "translateY(0)" }, { transform: `translateY(${-h}px)`, offset: 0.45 },
+         { transform: `translateY(${-h * 0.92}px)`, offset: 0.62 }, { transform: "translateY(0)" }],
+        { duration: dur, easing: "ease-out" });
+      anim(jumperEarth, earthH, 720);
+      anim(jumperMoon, moonH, 1500);
+      markEarth.style.bottom = `${earthH + 74}px`; markEarth.textContent = "地球高度";
+      markMoon.style.bottom = `${moonH + 74}px`; markMoon.textContent = "月球高度 · 约 6 倍";
+      markEarth.classList.add("show"); markMoon.classList.add("show");
+      jumpCount++; jumped = true;
+      SpaceAudio.playBoing();
+      const r = arena.getBoundingClientRect();
+      ctxApi.burstParticles(r.left + r.width * 0.75, r.bottom - moonH - 60, 16);
+      resultEl.textContent = T === 1
+        ? "月球上跳得好高好高。"
+        : `同样的力气：地球跳 ${Math.round(earthH / 10)} 格，月球跳约 ${Math.round(moonH / 10)} 格——引力小，跳得高、落得慢。`;
+      SpaceAudio.speak(jumpCount % 2 === 1 ? "jump_moon" : "jump_earth");
+      if (phaseCount >= needPhases) ctxApi.awardBadge("moon");
+    }
+    chargeBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); SpaceAudio.ensureContext();
+      charging = true; chargeStart = performance.now();
+      capture(chargeBtn, e);
+      chargeLoop();
+    });
+    const releaseCharge = () => {
+      if (!charging) return;
+      charging = false; if (chargeRaf) cancelAnimationFrame(chargeRaf);
+      const charge = Math.max(0.18, clamp01((performance.now() - chargeStart) / 1200));
+      chargeFill.style.width = "0%"; chargeBtn.textContent = "按住蓄力";
+      doJump(charge);
+    };
+    chargeBtn.addEventListener("pointerup", releaseCharge);
+    chargeBtn.addEventListener("pointercancel", releaseCharge);
+
+    bindQuiz(mount, "moon", ctxApi);
+    renderPhase(false);
+    SpaceAudio.speak("moon_intro");
+    return () => { timers.clearAll(); if (chargeRaf) cancelAnimationFrame(chargeRaf); };
+  }
+
+  // ==================== 4. 火箭工坊：图形化配色 + 推拉充能 + 震动烟雾 ====================
+  function renderRocket(mount, ctxApi) {
+    const T = tier();
+    const state = { noseColor: "#a34a3c", bodyColor: "#e8e2d4", wingColor: "#5b6472", fuel: 0, launching: false };
+    const timers = makeTimers();
+    const PALETTE = {
+      noseColor: [["#a34a3c", "砖红"], ["#c8a96a", "黄铜"], ["#3d5a73", "石墨蓝"]],
+      bodyColor: [["#e8e2d4", "象牙"], ["#8fa3b5", "雾蓝"], ["#7d8b6a", "苔绿"]],
+      wingColor: [["#5b6472", "石板"], ["#b07a45", "赭石"], ["#7e3b3b", "暗红"]],
+    };
+    const partRow = (part, label, hidden) => `
+      <div class="part-row" ${hidden ? 'style="display:none"' : ""}>
+        <span class="part-row-label">${label}</span>
+        <div class="swatch-group">
+        ${PALETTE[part].map(([val, name], i) => `
+          <button class="swatch-btn ${state[part] === val ? "selected" : ""}" data-part="${part}" data-val="${val}" type="button" aria-label="${label} ${name}">
+            ${SpaceArt.partSwatchSVG(part, val)}<span class="swatch-name">${name}</span>
+          </button>`).join("")}
+        </div>
+      </div>`;
+
+    mount.innerHTML = `
+    <div class="zone-panel" data-tier="${T}">
+      <div class="rocket-layout">
+        <div class="rocket-pad" id="rocket-pad">
+          <div class="countdown-banner" id="countdown-banner">${["", "选一处颜色，推拉手柄加满能量。", "选三处颜色，推拉手柄加满能量。", "选色、推拉充能，答对顺序题后发射。"][T]}</div>
+          <div class="rocket-assembly" id="rocket-assembly"></div>
+          <div class="smoke-layer" id="smoke-layer"></div>
+          <div class="pad-ground"></div>
+        </div>
+        <div class="rocket-builder-controls">
+          ${partRow("noseColor", "箭头", false)}
+          ${partRow("bodyColor", "箭身", T === 1)}
+          ${partRow("wingColor", "尾翼", T === 1)}
+          <div class="fuel-row">
+            <div class="fuel-head"><span>推进能量</span><span id="fuel-text">0%</span></div>
+            <div class="fuel-bar-wrap"><div class="fuel-bar-fill" id="fuel-bar-fill"></div></div>
+          </div>
+          <div class="pump-row">
+            <div class="pump-track" id="pump-track" role="slider" aria-label="推拉充能手柄" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+              <div class="pump-rod"></div>
+              <div class="pump-handle" id="pump-handle"><span></span></div>
+            </div>
+            <div class="pump-actions">
+              <p class="zone-hint-text">上下推拉手柄充能<br>每推拉一次，能量涨一格</p>
+              <button class="secondary-kiosk-btn" id="btn-pump-once" type="button">推拉一次</button>
+              <button class="giant-cta-btn small" id="btn-launch" type="button" disabled>点火发射</button>
+            </div>
+          </div>
+          ${zoneIntroHTML("rocket")}${challengeHTML("rocket")}${quizHTML("rocket")}
+        </div>
+      </div>
+    </div>`;
 
     const rocketEl = mount.querySelector("#rocket-assembly");
     const padEl = mount.querySelector("#rocket-pad");
+    const smokeLayer = mount.querySelector("#smoke-layer");
     const bannerEl = mount.querySelector("#countdown-banner");
     const fuelFill = mount.querySelector("#fuel-bar-fill");
     const fuelText = mount.querySelector("#fuel-text");
-    const actionBtn = mount.querySelector("#btn-fuel-or-launch");
+    const launchBtn = mount.querySelector("#btn-launch");
+    const pumpTrack = mount.querySelector("#pump-track");
+    const pumpHandle = mount.querySelector("#pump-handle");
+    const strokeGain = [0, 50, 25, 20][T];
 
-    function updateRocket(flame = false) {
-      rocketEl.innerHTML = SpaceArt.rocketSVG({
-        noseColor: state.noseColor,
-        bodyColor: state.bodyColor,
-        wingColor: state.wingColor,
-        flame,
-      });
+    const updateRocket = (flame = false) => {
+      rocketEl.innerHTML = SpaceArt.rocketSVG({ ...state, flame });
+    };
+    mount.querySelectorAll(".swatch-btn").forEach((btn) => btn.addEventListener("click", () => {
+      if (state.launching) return;
+      state[btn.dataset.part] = btn.dataset.val;
+      mount.querySelectorAll(`.swatch-btn[data-part="${btn.dataset.part}"]`)
+        .forEach((b) => b.classList.toggle("selected", b === btn));
+      SpaceAudio.playPop(); updateRocket(false);
+    }));
+
+    function refreshLaunchBtn() {
+      const ready = state.fuel >= 100 && (T < 3 || quizPassed.rocket);
+      launchBtn.disabled = !ready || state.launching;
+      launchBtn.textContent = state.fuel < 100 ? "点火发射（先加满能量）"
+        : T === 3 && !quizPassed.rocket ? "点火发射（先答顺序题）" : "点火发射";
     }
-
-    mount.querySelectorAll(".swatch-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (state.launching) return;
-        const part = btn.dataset.part;
-        state[part] = btn.dataset.val;
-        mount
-          .querySelectorAll(`.swatch-btn[data-part="${part}"]`)
-          .forEach((b) => b.classList.remove("selected"));
-        btn.classList.add("selected");
-        SpaceAudio.playPop();
-        updateRocket(false);
-      });
+    function addFuel(ev) {
+      if (state.launching || state.fuel >= 100) return;
+      state.fuel = Math.min(100, state.fuel + strokeGain);
+      fuelFill.style.width = `${state.fuel}%`;
+      fuelText.textContent = `${state.fuel}%`;
+      pumpTrack.setAttribute("aria-valuenow", String(state.fuel));
+      SpaceAudio.playPump(state.fuel / 100);
+      if (ev && ev.clientX) ctxApi.burstParticles(ev.clientX, ev.clientY, 8);
+      if (state.fuel >= 100) {
+        bannerEl.textContent = T === 3 && !quizPassed.rocket ? "能量已满，完成顺序题即可点火。" : "能量已满，可以点火发射。";
+        SpaceAudio.speak("rocket_fuel_full");
+      } else if (state.fuel % 50 === 0) {
+        SpaceAudio.speak("rocket_fuel_more");
+      }
+      refreshLaunchBtn();
+    }
+    mount.querySelector("#btn-pump-once").addEventListener("click", (e) => {
+      pumpHandle.classList.remove("pump-anim"); void pumpHandle.offsetWidth;
+      pumpHandle.classList.add("pump-anim");
+      addFuel(e);
     });
 
-    actionBtn.addEventListener("click", (ev) => {
-      if (state.launching) return;
-
-      if (state.fuel < 100) {
-        state.fuel = Math.min(100, state.fuel + 35);
-        if (state.fuel > 95) state.fuel = 100;
-        fuelFill.style.width = `${state.fuel}%`;
-        fuelText.textContent = `${state.fuel}%`;
-        SpaceAudio.playSparkle(Math.floor(state.fuel / 25));
-        ctxApi.burstParticles(ev.clientX, ev.clientY, 10);
-
-        if (state.fuel >= 100) {
-          actionBtn.innerHTML = "🚀 准备就绪！点火发射！";
-          bannerEl.textContent = "✅ 能量已满，请按发射！";
-          SpaceAudio.speak("rocket_fuel_full");
-        } else {
-          SpaceAudio.speak("rocket_fuel_more");
+    // 推拉手柄：纵向拖动，方向反转且行程足够 = 一次充能
+    let pumping = false, handleY = 0.5, lastDir = 0, travel = 0, lastClientY = 0;
+    function setHandle(k) {
+      handleY = clamp01(k);
+      pumpHandle.style.top = `${8 + handleY * 72}%`;
+    }
+    setHandle(0.5);
+    pumpTrack.addEventListener("pointerdown", (e) => {
+      SpaceAudio.ensureContext(); pumping = true; lastClientY = e.clientY; travel = 0; lastDir = 0;
+      capture(pumpTrack, e);
+    });
+    pumpTrack.addEventListener("pointermove", (e) => {
+      if (!pumping) return;
+      const dy = e.clientY - lastClientY; lastClientY = e.clientY;
+      const rect = pumpTrack.getBoundingClientRect();
+      setHandle(handleY + dy / Math.max(60, rect.height));
+      const dir = dy > 2 ? 1 : dy < -2 ? -1 : 0;
+      if (dir !== 0) {
+        if (lastDir !== 0 && dir !== lastDir) {
+          if (travel > 34) { addFuel(e); travel = 0; }
         }
-        return;
+        lastDir = dir; travel += Math.abs(dy);
+        if (travel > 110) { addFuel(e); travel = 0; }
       }
+    });
+    const endPump = () => { pumping = false; };
+    pumpTrack.addEventListener("pointerup", endPump);
+    pumpTrack.addEventListener("pointercancel", endPump);
+    pumpTrack.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        setHandle(handleY + (e.key === "ArrowDown" ? 0.4 : -0.4));
+        addFuel(null); e.preventDefault();
+      }
+    });
 
-      state.launching = true;
-      actionBtn.disabled = true;
-      padEl.classList.add("rocket-Assembly-shake");
+    function spawnSmoke() {
+      for (let i = 0; i < 22; i++) {
+        const puff = document.createElement("span");
+        puff.className = "smoke-puff";
+        const size = 26 + Math.random() * 54;
+        puff.style.width = puff.style.height = `${size}px`;
+        puff.style.left = `${38 + Math.random() * 24}%`;
+        puff.style.animationDelay = `${Math.random() * 0.35}s`;
+        puff.style.setProperty("--drift", `${(Math.random() - 0.5) * 190}px`);
+        smokeLayer.appendChild(puff);
+        timers.after(2400, () => puff.remove());
+      }
+    }
+    launchBtn.addEventListener("click", () => {
+      if (state.launching || state.fuel < 100) return;
+      if (T === 3 && !quizPassed.rocket) {
+        bannerEl.textContent = "先完成顺序题，答对才能点火。"; SpaceAudio.playPop(); return;
+      }
+      state.launching = true; refreshLaunchBtn();
+      padEl.classList.add("pad-shake");
       updateRocket(true);
-
       SpaceAudio.speak("rocket_countdown");
-      bannerEl.textContent = "🔥 3...";
-      SpaceAudio.playBeep(false);
-
-      setTimeout(() => {
-        if (!mount.isConnected) return;
-        bannerEl.textContent = "🔥 2...";
-        SpaceAudio.playBeep(false);
-      }, 750);
-
-      setTimeout(() => {
-        if (!mount.isConnected) return;
-        bannerEl.textContent = "🔥 1...";
-        SpaceAudio.playBeep(true);
-      }, 1500);
-
-      setTimeout(() => {
-        if (!mount.isConnected) return;
-        bannerEl.textContent = "🚀 点火升空！飞向太空！";
-        padEl.classList.remove("rocket-Assembly-shake");
+      bannerEl.textContent = "3"; SpaceAudio.playBeep(false);
+      if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(60);
+      timers.after(750, () => { bannerEl.textContent = "2"; SpaceAudio.playBeep(false); if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(60); });
+      timers.after(1500, () => { bannerEl.textContent = "1"; SpaceAudio.playBeep(true); if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(90); });
+      timers.after(2200, () => {
+        bannerEl.textContent = "点火升空";
+        padEl.classList.remove("pad-shake");
+        padEl.classList.add("pad-rumble");
         rocketEl.classList.add("launching");
+        spawnSmoke();
         SpaceAudio.playRocketLaunch();
-
-        const rect = padEl.getBoundingClientRect();
-        ctxApi.burstParticles(rect.left + rect.width / 2, rect.bottom - 50, 32);
+        if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([220, 80, 320, 80, 200]);
+        const r = padEl.getBoundingClientRect();
+        ctxApi.burstParticles(r.left + r.width / 2, r.bottom - 60, 30);
         ctxApi.awardBadge("rocket");
-
-        setTimeout(() => {
-          if (!mount.isConnected) return;
-          state.launching = false;
-          state.fuel = 0;
-          fuelFill.style.width = "0%";
-          fuelText.textContent = "0%";
+        timers.after(2900, () => {
+          padEl.classList.remove("pad-rumble");
+          state.launching = false; state.fuel = 0;
+          fuelFill.style.width = "0%"; fuelText.textContent = "0%";
           rocketEl.style.transition = "none";
           rocketEl.classList.remove("launching");
           updateRocket(false);
           void rocketEl.offsetWidth;
           rocketEl.style.transition = "";
-          actionBtn.disabled = false;
-          actionBtn.innerHTML = "⛽ 再给新火箭加能量";
-          bannerEl.textContent = "🎉 发射成功！可以继续拼装新火箭";
-        }, 2800);
-      }, 2200);
-    });
-
-    updateRocket(false);
-    SpaceAudio.speak("rocket_intro");
-  }
-
-  // ==================== 5. 星空动物园（星座连线） ====================
-  function renderStars(mount, ctxApi) {
-    let currentConstIdx = 0;
-    let litCount = 0;
-
-    mount.innerHTML = `
-      <div class="zone-panel">
-        <div class="stars-layout">
-          <div class="constellation-board">
-            <svg viewBox="0 0 600 400" class="constellation-svg" id="const-svg"></svg>
-          </div>
-          <div class="constellation-Pick-list">
-            <h3 class="zone-sub-heading mint">✨ 点亮星星认识星座</h3>
-            <p id="const-guide-text" class="zone-body-text"></p>
-            <div class="const-cards-group">
-              ${CONSTELLATIONS.map(
-                (c, i) => `
-                <button class="const-card-btn ${i === 0 ? "active" : ""}" data-idx="${i}" type="button">
-                  <span class="const-emoji">${c.emoji}</span>
-                  <span class="const-label">${c.name}</span>
-                </button>
-              `
-              ).join("")}
-            </div>
-            <button class="secondary-kiosk-btn const-reset-btn" id="btn-replay-const" type="button">
-              🔄 重新连一次这组星星
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const svgEl = mount.querySelector("#const-svg");
-    const guideText = mount.querySelector("#const-guide-text");
-    const cardBtns = mount.querySelectorAll(".const-card-btn");
-
-    function drawBoard() {
-      const c = CONSTELLATIONS[currentConstIdx];
-      const total = c.stars.length;
-      const finished = litCount >= total;
-
-      const bgDots = Array.from({ length: 18 })
-        .map((_, i) => {
-          const x = (i * 97 + 43) % 580;
-          const y = (i * 67 + 29) % 370;
-          return `<circle cx="${x}" cy="${y}" r="2" fill="#ffffff" opacity="0.35"/>`;
-        })
-        .join("");
-
-      const lines = [];
-      if (c.customSequential === false) {
-        (c.extraLines || []).forEach(([a, b]) => {
-          if (litCount > Math.max(a, b)) {
-            lines.push(
-              `<line x1="${c.stars[a].x}" y1="${c.stars[a].y}" x2="${c.stars[b].x}" y2="${c.stars[b].y}" stroke="#72efdd" stroke-width="6" stroke-linecap="round"/>`
-            );
-          }
-        });
-      } else {
-        for (let i = 0; i < litCount - 1; i++) {
-          lines.push(
-            `<line x1="${c.stars[i].x}" y1="${c.stars[i].y}" x2="${c.stars[i + 1].x}" y2="${c.stars[i + 1].y}" stroke="#72efdd" stroke-width="6" stroke-linecap="round"/>`
-          );
-        }
-        if (finished && c.extraLines) {
-          c.extraLines.forEach(([a, b]) => {
-            lines.push(
-              `<line x1="${c.stars[a].x}" y1="${c.stars[a].y}" x2="${c.stars[b].x}" y2="${c.stars[b].y}" stroke="#72efdd" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round"/>`
-            );
-          });
-        }
-      }
-
-      const nodes = c.stars
-        .map((s, idx) => {
-          const isLit = idx < litCount;
-          const isNext = idx === litCount;
-          return `
-            <g class="star-node-target" data-star="${idx}">
-              <circle cx="${s.x}" cy="${s.y}" r="52" fill="transparent"/>
-              ${
-                isNext
-                  ? `<circle class="star-pulse-ring" cx="${s.x}" cy="${s.y}" r="28" fill="rgba(255,212,71,0.25)" stroke="#ffd447" stroke-width="4"/>`
-                  : ""
-              }
-              <circle cx="${s.x}" cy="${s.y}" r="${isLit ? 15 : isNext ? 16 : 11}" fill="${
-            isLit ? "#ffe66d" : isNext ? "#ffd447" : "#6c7ec7"
-          }" stroke="#ffffff" stroke-width="3"/>
-              <text x="${s.x}" y="${s.y + 6}" text-anchor="middle" font-size="16" font-weight="900" fill="#1b1447" pointer-events="none">${
-            idx + 1
-          }</text>
-            </g>
-          `;
-        })
-        .join("");
-
-      svgEl.innerHTML = `
-        ${bgDots}
-        ${finished ? c.animalOverlay : ""}
-        ${lines.join("")}
-        ${nodes}
-      `;
-
-      svgEl.querySelectorAll(".star-node-target").forEach((node) => {
-        node.addEventListener("click", (ev) => {
-          const idx = Number(node.dataset.star);
-          if (idx === litCount || (litCount < total && idx > litCount)) {
-            litCount++;
-            SpaceAudio.playSparkle(litCount);
-            ctxApi.burstParticles(ev.clientX, ev.clientY, 14);
-            drawBoard();
-
-            if (litCount >= total) {
-              guideText.textContent = c.doneText;
-              SpaceAudio.playFanfare();
-              SpaceAudio.speak(c.doneKey);
-              ctxApi.awardBadge("stars");
-            }
-          }
+          bannerEl.textContent = "发射成功。可以继续拼装下一枚火箭。";
+          refreshLaunchBtn();
         });
       });
+    });
+
+    bindQuiz(mount, "rocket", ctxApi, () => {
+      if (state.fuel >= 100) bannerEl.textContent = "顺序题答对，可以点火发射。";
+      refreshLaunchBtn();
+    });
+    updateRocket(false);
+    refreshLaunchBtn();
+    SpaceAudio.speak("rocket_intro");
+    return () => timers.clearAll();
+  }
+
+  // ==================== 5. 星座图谱：探照灯 + 音阶 + 数字不遮星 ====================
+  const CONSTELLATIONS = [
+    { id: "bear", name: "大熊座 · 北斗七星", introKey: "star_bear_intro", doneKey: "star_bear_done",
+      easy: "点发光的星星，连出一把大勺子。",
+      intro: "移动探照灯找星星，顺着金色光圈按顺序点亮，找出像大勺子的北斗七星。",
+      doneText: "七颗星连成了一把大勺子，它就是大熊座里的北斗七星，顺着勺口还能找到北极星。",
+      stars: [[110, 155], [195, 135], [265, 168], [340, 195], [355, 278], [468, 285], [488, 192]],
+      extraLines: [[3, 6]] },
+    { id: "lion", name: "狮子座", introKey: "star_lion_intro", doneKey: "star_lion_done",
+      easy: "点发光的星星，变出一头大狮子。",
+      intro: "用探照灯照亮夜空，跟着金色光圈一颗一颗点亮星星，看看会浮现出哪只动物。",
+      doneText: "你点亮了狮子座。每年春天的夜晚，抬头就有机会在夜空中看到它。",
+      stars: [[445, 115], [385, 92], [345, 145], [375, 215], [225, 225], [145, 285]],
+      extraLines: [[3, 5]] },
+    { id: "swan", name: "天鹅座", introKey: "star_swan_intro", doneKey: "star_swan_done",
+      easy: "点发光的星星，变出一只白天鹅。",
+      intro: "点亮银河中的五颗星星，唤醒正在夜空中展翅飞翔的天鹅。",
+      doneText: "洁白的天鹅座张开翅膀，正沿着亮晶晶的银河轻轻飞翔。",
+      stars: [[165, 205], [295, 202], [455, 198], [295, 92], [298, 315]],
+      extraLines: [[0, 1], [1, 2], [3, 1], [1, 4]], custom: true },
+  ];
+
+  function renderStars(mount, ctxApi) {
+    const T = tier();
+    let currentIdx = 0, litCount = 0;
+    const timers = makeTimers();
+    const visibleConsts = CONSTELLATIONS.slice(0, [0, 1, 2, 3][T]);
+
+    mount.innerHTML = `
+    <div class="zone-panel" data-tier="${T}">
+      <div class="stars-layout">
+        <div class="constellation-board" id="const-board">
+          <svg viewBox="0 0 600 400" class="constellation-svg" id="const-svg"></svg>
+          <div class="spotlight" id="spotlight"></div>
+          <p class="spotlight-hint">移动手指，探照灯照亮星空</p>
+        </div>
+        <div class="constellation-side">
+          <h3 class="zone-sub-heading">点亮星星，认识星座</h3>
+          <p class="zone-body-text" id="const-guide"></p>
+          <p class="const-progress" id="const-progress"></p>
+          ${zoneIntroHTML("stars")}${challengeHTML("stars")}${quizHTML("stars")}
+          <div class="const-cards-group">
+            ${visibleConsts.map((c, i) => `
+              <button class="const-card-btn ${i === 0 ? "active" : ""}" data-idx="${i}" type="button">
+                <span class="const-num">0${i + 1}</span><span>${c.name}</span></button>`).join("")}
+          </div>
+          <button class="secondary-kiosk-btn" id="btn-replay-const" type="button">重新连一次这组星星</button>
+        </div>
+      </div>
+    </div>`;
+
+    const board = mount.querySelector("#const-board");
+    const svgEl = mount.querySelector("#const-svg");
+    const guideEl = mount.querySelector("#const-guide");
+    const progressEl = mount.querySelector("#const-progress");
+    const cardBtns = mount.querySelectorAll(".const-card-btn");
+
+    // 探照灯：CSS 变量驱动径向渐变遮罩
+    function moveSpot(e) {
+      const r = board.getBoundingClientRect();
+      board.style.setProperty("--sx", `${((e.clientX - r.left) / r.width) * 100}%`);
+      board.style.setProperty("--sy", `${((e.clientY - r.top) / r.height) * 100}%`);
+      board.classList.add("spot-on");
+    }
+    board.addEventListener("pointermove", moveSpot);
+    board.addEventListener("pointerdown", moveSpot);
+
+    function drawBoard() {
+      const c = CONSTELLATIONS[currentIdx];
+      const total = c.stars.length;
+      const finished = litCount >= total;
+      const cx = c.stars.reduce((s, p) => s + p[0], 0) / total;
+      const cy = c.stars.reduce((s, p) => s + p[1], 0) / total;
+
+      const bgDots = Array.from({ length: 42 }, (_, i) => {
+        const x = (i * 97 + 43) % 590, y = (i * 67 + 29) % 385;
+        return `<circle cx="${x}" cy="${y}" r="${1 + (i % 3) * 0.5}" fill="#f2eee5" opacity="${0.18 + (i % 4) * 0.09}"/>`;
+      }).join("");
+
+      const line = (a, b, dash = "") =>
+        `<line x1="${c.stars[a][0]}" y1="${c.stars[a][1]}" x2="${c.stars[b][0]}" y2="${c.stars[b][1]}" stroke="#c8a96a" stroke-width="2.2" ${dash} stroke-linecap="round" opacity=".9"/>`;
+      const lines = [];
+      if (c.custom) {
+        c.extraLines.forEach(([a, b]) => { if (litCount > Math.max(a, b)) lines.push(line(a, b)); });
+      } else {
+        for (let i = 0; i < litCount - 1; i++) lines.push(line(i, i + 1));
+        if (finished) (c.extraLines || []).forEach(([a, b]) => lines.push(line(a, b, 'stroke-dasharray="7 6"')));
+      }
+
+      const nodes = c.stars.map(([x, y], idx) => {
+        const isLit = idx < litCount, isNext = idx === litCount;
+        // 序号偏到星点外侧（远离星座中心），不遮挡星点本身
+        let dx = x - cx, dy = y - cy;
+        const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+        const nx = x + dx * 30, ny = y + dy * 30;
+        return `<g class="star-node" data-star="${idx}" role="button" aria-label="第 ${idx + 1} 颗星">
+          <circle cx="${x}" cy="${y}" r="46" fill="transparent"/>
+          ${isNext ? `<circle class="star-pulse-ring" cx="${x}" cy="${y}" r="24" fill="none" stroke="#c8a96a" stroke-width="1.6"/>` : ""}
+          <circle cx="${x}" cy="${y}" r="${isLit ? 8 : isNext ? 8.5 : 5.5}" fill="${isLit ? "#f2eee5" : isNext ? "#c8a96a" : "#6b7382"}"/>
+          ${isLit ? `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="rgba(200,169,106,.55)" stroke-width="1"/>` : ""}
+          <text x="${nx.toFixed(1)}" y="${(ny + 5).toFixed(1)}" text-anchor="middle" class="star-num ${isLit ? "lit" : ""}" pointer-events="none">${idx + 1}</text>
+        </g>`;
+      }).join("");
+
+      svgEl.innerHTML = `${bgDots}${lines.join("")}${nodes}`;
+      progressEl.textContent = finished ? "连线完成" : `已点亮 ${litCount} / ${total} 颗`;
+
+      svgEl.querySelectorAll(".star-node").forEach((node) => node.addEventListener("click", (ev) => {
+        const idx = Number(node.dataset.star);
+        const totalNow = CONSTELLATIONS[currentIdx].stars.length;
+        if (litCount >= totalNow) return;
+        const okTap = T === 1 ? idx >= litCount : idx === litCount;
+        if (!okTap) {
+          guideEl.textContent = "先点金色光圈里的那颗星，顺序不要乱。";
+          SpaceAudio.playPop();
+          return;
+        }
+        litCount = T === 1 ? idx + 1 : litCount + 1;
+        SpaceAudio.playNote(litCount - 1);           // 逐星音阶升高
+        ctxApi.burstParticles(ev.clientX, ev.clientY, 12);
+        drawBoard();
+        if (litCount >= totalNow) {
+          const cc = CONSTELLATIONS[currentIdx];
+          guideEl.textContent = T === 1 ? "连好啦，像一把大勺子。"
+            : T === 2 ? cc.doneText
+            : cc.doneText + " 原理：星座是人们把星星连成的想象图案，可帮助认方向。";
+          SpaceAudio.playFanfare();
+          SpaceAudio.speak(cc.doneKey);
+          ctxApi.awardBadge("stars");
+        }
+      }));
     }
 
     function selectConstellation(idx, speakIntro = true) {
-      currentConstIdx = idx;
-      litCount = 0;
+      currentIdx = idx; litCount = 0;
       const c = CONSTELLATIONS[idx];
-      guideText.textContent = c.intro;
+      guideEl.textContent = T === 1 ? c.easy
+        : T === 2 ? c.intro + " 观察：连完后像什么动物？"
+        : c.intro + " 任务：按顺序连完，并说出它能帮助我们认什么方向。";
       cardBtns.forEach((b, i) => b.classList.toggle("active", i === idx));
       drawBoard();
-      if (speakIntro) {
-        SpaceAudio.speak(c.introKey);
-      }
+      if (speakIntro) SpaceAudio.speak(c.introKey);
     }
-
-    cardBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        SpaceAudio.playPop();
-        selectConstellation(Number(btn.dataset.idx), true);
-      });
-    });
-
+    cardBtns.forEach((btn) => btn.addEventListener("click", () => {
+      SpaceAudio.playPop(); selectConstellation(Number(btn.dataset.idx));
+    }));
     mount.querySelector("#btn-replay-const").addEventListener("click", () => {
-      SpaceAudio.playPop();
-      selectConstellation(currentConstIdx, true);
+      SpaceAudio.playPop(); selectConstellation(currentIdx);
     });
 
-    selectConstellation(0, true);
+    bindQuiz(mount, "stars", ctxApi);
+    selectConstellation(0);
+    return () => timers.clearAll();
   }
 
   function mountZone(zoneId, mountEl, ctxApi) {
+    quizPassed[zoneId] = false;
     switch (zoneId) {
-      case "solar":
-        renderSolar(mountEl, ctxApi);
-        break;
-      case "daynight":
-        renderDayNight(mountEl, ctxApi);
-        break;
-      case "moon":
-        renderMoon(mountEl, ctxApi);
-        break;
-      case "rocket":
-        renderRocket(mountEl, ctxApi);
-        break;
-      case "stars":
-        renderStars(mountEl, ctxApi);
-        break;
+      case "solar": return renderSolar(mountEl, ctxApi);
+      case "daynight": return renderDayNight(mountEl, ctxApi);
+      case "moon": return renderMoon(mountEl, ctxApi);
+      case "rocket": return renderRocket(mountEl, ctxApi);
+      case "stars": return renderStars(mountEl, ctxApi);
+      default: return () => {};
     }
   }
-
-  return {
-    mountZone,
-  };
+  return { mountZone, QUIZZES };
 })();
+window.SpaceActivities = SpaceActivities;

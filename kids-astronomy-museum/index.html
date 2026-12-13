@@ -3,164 +3,226 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1026" />
+  <meta name="theme-color" content="#05070c" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>奇妙太空站 · 3-6岁儿童天文互动科普展项</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <title>摸摸科学岛 · 深空展厅</title>
+  <link rel="stylesheet" href="css/museum.css" />
 </head>
 <body>
-  <!-- 背景动态星空画布（任意点击空白处都能点亮小流星） -->
   <canvas id="starfield-canvas"></canvas>
-  <!-- 庆祝烟花与粒子画布 -->
   <canvas id="fx-canvas"></canvas>
 
-  <!-- 科技馆待机吸引屏 (Attract Mode - 无人操作时自动浮现，一触即玩) -->
-  <div id="attract-screen" class="attract-screen active" role="button" tabindex="0" aria-label="点击开始太空探险">
+  <!-- 吸引屏 -->
+  <div id="attract-screen" class="attract-screen active" role="button" tabindex="0" aria-label="点击进入深空展厅">
     <div class="attract-decor">
       <div class="floating-planet p-saturn" id="attract-saturn"></div>
       <div class="floating-planet p-earth" id="attract-earth"></div>
-      <div class="floating-rocket" id="attract-rocket"></div>
     </div>
     <div class="attract-card">
-      <div class="museum-tag">🏛️ 儿童天文互动科普展项 · 适龄 3–6 岁</div>
-      <h1 class="attract-title">
-        <span class="bounce-char" style="--i:0">奇</span>
-        <span class="bounce-char" style="--i:1">妙</span>
-        <span class="bounce-char" style="--i:2">太</span>
-        <span class="bounce-char" style="--i:3">空</span>
-        <span class="bounce-char" style="--i:4">站</span>
-      </h1>
-      <p class="attract-subtitle">点一点 · 转一转 · 听一听宇宙的秘密！</p>
+      <div class="museum-tag">CHILDREN’S ASTRONOMY GALLERY · 3–6 岁</div>
+      <h1 class="attract-title">摸摸科学岛</h1>
+      <p class="attract-subtitle">深空展厅 · 从一颗星球开始，慢慢看宇宙。</p>
       <button id="start-journey-btn" class="giant-cta-btn" type="button">
-        <span class="cta-hand">👆</span>
-        <span>点我出发去太空！</span>
+        <span>进入展厅</span><span class="cta-arrow">→</span>
       </button>
+      <p class="attract-credit">星球影像：NASA 公开素材</p>
     </div>
   </div>
 
-  <!-- 主应用容器 -->
+  <!-- 分龄选择 -->
+  <div id="age-screen" class="age-screen" role="dialog" aria-modal="true" aria-label="选择年龄段">
+    <div class="age-card">
+      <div class="museum-tag">VISITOR GUIDE · 参观指引</div>
+      <h2 class="age-title">选择年龄段</h2>
+      <p class="age-subtitle">不同年龄，看到的内容、问题和任务都不一样。</p>
+      <div class="age-options">
+        <button class="age-option" data-age="xiao" type="button">
+          <span class="age-num">01</span><span class="age-name">小班</span>
+          <span class="age-ages">3–4 岁</span><span class="age-desc">看颜色与形状</span>
+        </button>
+        <button class="age-option" data-age="zhong" type="button">
+          <span class="age-num">02</span><span class="age-name">中班</span>
+          <span class="age-ages">4–5 岁</span><span class="age-desc">观察因果变化</span>
+        </button>
+        <button class="age-option" data-age="da" type="button">
+          <span class="age-num">03</span><span class="age-name">大班</span>
+          <span class="age-ages">5–6 岁</span><span class="age-desc">原理与任务挑战</span>
+        </button>
+      </div>
+      <p class="age-note">选择会被记住；之后可在「家长角」重新选择。</p>
+    </div>
+  </div>
+
   <div id="app-shell" class="app-shell">
-    <!-- 顶部科技馆展项导航栏 -->
     <header class="kiosk-topbar">
       <div class="topbar-left">
-        <button id="btn-home" class="kiosk-pill-btn home-btn hidden" type="button" aria-label="返回太空大厅">
-          <span class="btn-emoji">🏠</span>
-          <span class="btn-label">返回大厅</span>
+        <button id="btn-home" class="kiosk-pill-btn home-btn hidden" type="button" aria-label="返回大厅（单击）">
+          <span aria-hidden="true">←</span><span class="btn-label">返回大厅</span>
         </button>
         <div id="brand-badge" class="brand-badge">
-          <span class="brand-icon">🛸</span>
-          <span class="brand-text">奇妙太空站</span>
+          <span class="brand-text">摸摸科学岛</span><span class="brand-sub">DEEP SPACE</span>
         </div>
       </div>
 
-      <!-- 太空小勋章收集槽 -->
-      <div class="badge-tray" id="badge-tray" title="玩遍5个展区收集全部星星勋章！">
-        <span class="tray-title">太空勋章</span>
+      <div class="badge-tray" id="badge-tray" title="完成五间展厅，集齐五枚勋章">
+        <span class="tray-title">展厅勋章</span>
         <div class="badge-slots">
-          <button class="badge-slot" data-zone="solar" title="星球游乐园">⭐</button>
-          <button class="badge-slot" data-zone="daynight" title="白天和黑夜">⭐</button>
-          <button class="badge-slot" data-zone="moon" title="月亮变变变">⭐</button>
-          <button class="badge-slot" data-zone="rocket" title="造火箭去太空">⭐</button>
-          <button class="badge-slot" data-zone="stars" title="星空动物园">⭐</button>
+          <button class="badge-slot" data-zone="solar" title="行星展厅" aria-label="行星展厅勋章"></button>
+          <button class="badge-slot" data-zone="daynight" title="昼夜之间" aria-label="昼夜之间勋章"></button>
+          <button class="badge-slot" data-zone="moon" title="月相观测" aria-label="月相观测勋章"></button>
+          <button class="badge-slot" data-zone="rocket" title="火箭工坊" aria-label="火箭工坊勋章"></button>
+          <button class="badge-slot" data-zone="stars" title="星座图谱" aria-label="星座图谱勋章"></button>
         </div>
       </div>
 
       <div class="topbar-right">
-        <button id="btn-replay-voice" class="kiosk-icon-btn" type="button" title="再听一遍语音讲解">
-          <span>🔊</span>
-          <span class="mini-label">重播</span>
+        <button id="btn-senses" class="kiosk-pill-btn" type="button" title="五感概念展签">
+          <span class="btn-label">五感展签</span>
+        </button>
+        <button id="btn-parent-corner" class="kiosk-pill-btn parent-btn" type="button"
+                title="家长角：长按约 1 秒进入" aria-label="家长角，长按进入">
+          <svg class="hold-ring" viewBox="0 0 36 36" width="20" height="20" aria-hidden="true">
+            <circle class="track" cx="18" cy="18" r="15.5"></circle>
+            <circle class="progress" cx="18" cy="18" r="15.5"></circle>
+          </svg>
+          <span class="btn-label">家长角</span>
+        </button>
+        <button id="btn-replay-voice" class="kiosk-icon-btn" type="button" title="再听一遍讲解">
+          <span aria-hidden="true">↺</span><span class="mini-label">重播</span>
         </button>
         <button id="btn-toggle-sound" class="kiosk-icon-btn" type="button" title="声音开关">
-          <span id="sound-icon">🎵</span>
-          <span class="mini-label" id="sound-label">声音开</span>
+          <span id="sound-icon" aria-hidden="true">◉</span><span class="mini-label" id="sound-label">声音开</span>
         </button>
-        <button id="btn-fullscreen" class="kiosk-icon-btn" type="button" title="科技馆全屏展项模式">
-          <span>⛶</span>
-          <span class="mini-label">全屏</span>
+        <button id="btn-fullscreen" class="kiosk-icon-btn" type="button" title="全屏展项模式">
+          <span aria-hidden="true">⛶</span><span class="mini-label">全屏</span>
         </button>
-        <button id="btn-reset-kiosk" class="kiosk-icon-btn reset-btn" type="button" title="重置展项（供下一位小朋友体验）">
-          <span>🔄</span>
-          <span class="mini-label">重置</span>
+        <button id="btn-reset-kiosk" class="kiosk-icon-btn" type="button" title="重置展项">
+          <span aria-hidden="true">↻</span><span class="mini-label">重置</span>
         </button>
       </div>
+      <div id="hold-hint" class="hold-hint" role="status"></div>
     </header>
 
-    <!-- 主舞台区域 -->
     <main id="stage-container" class="stage-container">
-      <!-- 大厅地图：五大互动展区 -->
       <section id="hub-screen" class="screen active">
-        <div class="hub-heading">
-          <h2>小宇航员，你想先去哪里玩？</h2>
-        </div>
+        <div class="hub-heading"><h2>五间展厅，任选一间开始</h2></div>
         <div class="hub-islands">
-          <button class="island-card theme-solar" data-target="solar" type="button">
+          <button class="island-card" data-target="solar" type="button">
             <div class="island-badge-check" id="check-solar">✓</div>
             <div class="island-art" id="hub-art-solar"></div>
-            <div class="island-title">星球游乐园</div>
-            <div class="island-desc">摸摸八大行星和太阳</div>
+            <div class="island-title">行星展厅</div>
+            <div class="island-desc">抚摸太阳与八大行星的真实影像，听音高，辨冷暖</div>
           </button>
-
-          <button class="island-card theme-daynight" data-target="daynight" type="button">
+          <button class="island-card" data-target="daynight" type="button">
             <div class="island-badge-check" id="check-daynight">✓</div>
             <div class="island-art" id="hub-art-daynight"></div>
-            <div class="island-title">白天和黑夜</div>
-            <div class="island-desc">转转地球哄熊猫睡觉</div>
+            <div class="island-title">昼夜之间</div>
+            <div class="island-desc">手拨地球，晨昏线不动，看光落在哪里</div>
           </button>
-
-          <button class="island-card theme-moon" data-target="moon" type="button">
+          <button class="island-card" data-target="moon" type="button">
             <div class="island-badge-check" id="check-moon">✓</div>
             <div class="island-art" id="hub-art-moon"></div>
-            <div class="island-title">月亮变变变</div>
-            <div class="island-desc">变月牙·找玉兔·大跳高</div>
+            <div class="island-title">月相观测</div>
+            <div class="island-desc">拖动月亮看亮面变化，蓄力跳高比引力</div>
           </button>
-
-          <button class="island-card theme-rocket" data-target="rocket" type="button">
+          <button class="island-card" data-target="rocket" type="button">
             <div class="island-badge-check" id="check-rocket">✓</div>
             <div class="island-art" id="hub-art-rocket"></div>
-            <div class="island-title">造火箭去太空</div>
-            <div class="island-desc">拼装小火箭点火发射</div>
+            <div class="island-title">火箭工坊</div>
+            <div class="island-desc">看图选色，推拉充能，倒计时点火</div>
           </button>
-
-          <button class="island-card theme-stars" data-target="stars" type="button">
+          <button class="island-card" data-target="stars" type="button">
             <div class="island-badge-check" id="check-stars">✓</div>
             <div class="island-art" id="hub-art-stars"></div>
-            <div class="island-title">星空动物园</div>
-            <div class="island-desc">连星星变出神奇动物</div>
+            <div class="island-title">星座图谱</div>
+            <div class="island-desc">探照灯照亮星空，逐星连线听音阶</div>
           </button>
         </div>
       </section>
 
-      <!-- 动态展项舞台（进入任意展区时渲染） -->
       <section id="activity-screen" class="screen">
         <div id="activity-mount" class="activity-mount"></div>
       </section>
     </main>
 
-    <!-- 底部太空向导“星宝”语音字幕互动栏 -->
-    <footer class="mascot-dock" id="mascot-dock">
-      <button class="mascot-avatar-btn" id="mascot-btn" type="button" title="点我说话！">
+    <footer class="mascot-dock">
+      <button class="mascot-avatar-btn" id="mascot-btn" type="button" title="向导星宝：点我听小知识">
         <div id="mascot-svg-wrap" class="mascot-svg-wrap"></div>
       </button>
-      <div class="speech-bubble" id="speech-bubble">
-        <div class="speech-wave" id="speech-wave">
-          <span></span><span></span><span></span><span></span>
-        </div>
-        <p id="speech-text">欢迎来到奇妙太空站。请轻轻点击屏幕上的卡片，我们一起探索神奇的宇宙吧。</p>
+      <div class="speech-bubble">
+        <div class="speech-wave" id="speech-wave"><span></span><span></span><span></span><span></span></div>
+        <p id="speech-text">欢迎来到深空展厅。选择一间展厅，我们从那里开始。</p>
       </div>
     </footer>
   </div>
 
-  <!-- 集齐5枚勋章：小小宇航员毕业庆典弹窗 -->
-  <div id="celebration-modal" class="celebration-modal hidden" role="dialog" aria-modal="true">
+  <!-- 五感概念抽屉 -->
+  <div id="senses-drawer" class="senses-drawer hidden" role="dialog" aria-modal="true" aria-label="五感概念展签">
+    <div class="senses-panel">
+      <div class="senses-head">
+        <div>
+          <div class="museum-tag small">FIVE SENSES · 概念展签</div>
+          <h2>用五种感官认识宇宙</h2>
+        </div>
+        <button id="btn-senses-close" class="kiosk-icon-btn" type="button" aria-label="关闭五感展签"><span>✕</span></button>
+      </div>
+      <div class="senses-tabs" id="senses-tabs"></div>
+      <div class="senses-body" id="senses-body"></div>
+      <p class="senses-note">说明：视觉、听觉、触觉可在展厅内直接体验；嗅觉与味觉为概念卡，本展厅不释放气味、不提供食物，线下延伸请在家长陪同下进行。</p>
+    </div>
+  </div>
+
+  <!-- 家长角（长按进入） -->
+  <div id="parent-modal" class="parent-modal hidden" role="dialog" aria-modal="true" aria-label="家长角">
+    <div class="parent-box">
+      <div class="parent-head">
+        <h2>家长角 · 陪玩指南</h2>
+        <button id="btn-parent-close" class="kiosk-icon-btn" type="button" aria-label="关闭家长角"><span>✕</span></button>
+      </div>
+      <p class="parent-intro">
+        摸摸科学岛为 3–6 岁幼儿设计：全程语音讲解、无广告无付费入口。每个展区只讲透 1 个知识点。
+        返回大厅单击即可；家长角需长按进入，避免儿童误触。
+      </p>
+      <div class="parent-meta">
+        <div class="parent-meta-row">
+          <span class="parent-meta-label">当前年龄段</span>
+          <span class="parent-meta-value" id="parent-age-label">尚未选择</span>
+          <button id="btn-parent-reselect" class="secondary-kiosk-btn" type="button">重新选择年龄段</button>
+        </div>
+        <p class="parent-meta-note" id="parent-tier-note"></p>
+        <p class="parent-meta-note">用眼健康：连续使用满 15 分钟会弹出休息提示，建议陪孩子看看远方、活动一下再继续。</p>
+      </div>
+      <h3 class="parent-section-title">分展区陪玩提示</h3>
+      <div class="parent-zone-list" id="parent-zone-list"></div>
+      <h3 class="parent-section-title">线下延伸游戏 · 离开屏幕也能玩</h3>
+      <div class="parent-zone-list" id="parent-offline-list"></div>
+      <div class="parent-actions">
+        <button id="btn-parent-done" class="giant-cta-btn small" type="button">回到展厅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 用眼休息（最高层） -->
+  <div id="rest-modal" class="rest-modal hidden" role="dialog" aria-modal="true" aria-label="休息提示">
+    <div class="rest-box">
+      <div class="rest-mascot" id="rest-mascot-wrap"></div>
+      <h2>休息一下</h2>
+      <p>看看远方，眨眨眼睛。<br />休息好了，再继续参观。</p>
+      <button id="btn-rest-done" class="giant-cta-btn small" type="button">继续参观</button>
+    </div>
+  </div>
+
+  <!-- 集齐勋章 -->
+  <div id="celebration-modal" class="celebration-modal hidden" role="dialog" aria-modal="true" aria-label="完成五间展厅">
     <div class="celebration-box">
-      <div class="medal-burst">🏅</div>
-      <h2>太棒啦！荣誉小宇航员！</h2>
-      <p>你集齐了全部 5 颗太空勋章，发现了好多宇宙小秘密！</p>
+      <div class="medal-burst">✦</div>
+      <h2>五间展厅，全部完成</h2>
+      <p>你已经看完太阳、地球、月亮、火箭与星座。</p>
       <div class="celebration-actions">
-        <button id="btn-close-celebration" class="giant-cta-btn small" type="button">继续自由探索 ✨</button>
-        <button id="btn-finish-turn" class="secondary-kiosk-btn" type="button">让下一位小朋友玩 👋</button>
+        <button id="btn-close-celebration" class="giant-cta-btn small" type="button">继续参观</button>
+        <button id="btn-finish-turn" class="secondary-kiosk-btn" type="button">重新开始</button>
       </div>
     </div>
   </div>
@@ -169,6 +231,7 @@
   <script src="js/audio.js"></script>
   <script src="js/planets-svg.js"></script>
   <script src="js/activities.js"></script>
+  <script src="js/family.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
