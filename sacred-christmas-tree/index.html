@@ -62,7 +62,7 @@ function setMorph(v,fromGesture){
 $('morphBtn').onclick=()=>setMorph(morphTarget?0:1);
 
 /* ---------- 照片：树上挂 / 星河围圈 ---------- */
-const SLOTS=[[.50,.24],[.42,.33],[.59,.34],[.36,.45],[.50,.46],[.65,.46],[.31,.58],[.45,.59],[.59,.59],[.71,.58],[.27,.71],[.40,.72],[.54,.72],[.67,.71],[.76,.70],[.35,.83],[.50,.84],[.64,.83]];
+const SLOTS=[[.50,.24],[.42,.33],[.59,.34],[.36,.45],[.50,.46],[.65,.46],[.31,.58],[.45,.59],[.59,.59],[.71,.58],[.28,.72],[.42,.73],[.57,.73],[.71,.72],[.50,.84]]; // 照片上限15张
 function render(){
   const box=$('photos');box.innerHTML='';photoEls=[];
   photos.slice(0,SLOTS.length).forEach((src,i)=>{
@@ -101,7 +101,7 @@ function compress(file){return new Promise((res,rej)=>{
 $('addBtn').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
   toast('正在挂照片…');
-  for(const f of files){try{photos.push(await compress(f))}catch(_){}}
+  for(const f of files){if(photos.length>=15){toast('最多15张，超出的没挂');break}try{photos.push(await compress(f))}catch(_){}}
   saveLocal();render();toast('挂好了，分享出去照片会跟着链接走')};
 $('clearBtn').onclick=()=>{if(!photos.length)return;if(confirm('清空照片？')){photos=[];saveLocal();render();history.replaceState(null,'',location.pathname)}};
 $('closeBtn').onclick=()=>$('viewer').classList.remove('show');
