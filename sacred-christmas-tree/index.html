@@ -28,9 +28,18 @@ button.on{background:linear-gradient(135deg,#ff5fa8,#ffb3d4);color:#4a0a2a;font-
 #cam{position:fixed;left:12px;bottom:118px;width:104px;height:78px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,170,210,.65);transform:scaleX(-1);z-index:7;display:none;box-shadow:0 0 18px rgba(255,120,185,.45)}
 #gestureState{position:fixed;left:12px;bottom:202px;z-index:7;font-size:12px;letter-spacing:.15em;color:#ffd7ea;text-shadow:0 0 10px rgba(255,120,185,.9);display:none}
 input[type=file]{display:none}
+#intro{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(74,21,64,.88),rgba(18,3,29,.96));transition:opacity .9s;padding:24px;cursor:pointer}
+#intro.hide{opacity:0;pointer-events:none}
+#intro h2{font-family:Georgia,serif;font-size:clamp(30px,8vw,58px);letter-spacing:.3em;text-indent:.3em;background:linear-gradient(180deg,#fff,#ffd7ea 50%,#ff8fc7);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,130,190,.8))}
+#intro .sub{margin-top:22px;font-size:clamp(20px,5vw,30px);letter-spacing:.35em;text-indent:.35em;color:#ffe3f0;text-shadow:0 0 16px rgba(255,140,195,.9)}
+#intro .meta{margin-top:16px;font-size:14px;letter-spacing:.5em;text-indent:.5em;color:rgba(255,225,240,.85)}
+#intro .file{margin-top:34px;font-size:13px;letter-spacing:.25em;color:rgba(255,215,234,.75);border:1px solid rgba(255,170,210,.5);padding:10px 20px;border-radius:999px}
+#intro .tap{margin-top:26px;font-size:13px;letter-spacing:.4em;text-indent:.4em;color:#ffb3d4;animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
 </style></head><body>
 <div id="bg"></div>
 <canvas id="cv"></canvas><div id="photos"></div>
+<div id="intro"><h2>MERRY CHRISTMAS</h2><div class="sub">3D 手势互动圣诞树</div><div class="meta">照片 · 音乐 · 手势</div><div class="file">一个网页文件，双击即可打开</div><div class="tap">轻点进入 · 星光聚拢成树</div></div>
 <div id="title"><h1>MERRY CHRISTMAS</h1><p>圣诞树已为你点亮</p></div>
 <div id="hint">✊ 握拳聚拢成树 &nbsp;·&nbsp; 🖐 张开散成星河</div>
 <video id="cam" playsinline muted></video><div id="gestureState"></div>
@@ -44,7 +53,7 @@ input[type=file]{display:none}
 </div>
 <div id="toast"></div>
 <div id="viewer"><img id="viewerImg"><div class="row"><button id="delBtn">删掉这张</button><button id="closeBtn">关闭</button></div></div>
-<input type="file" id="file" accept="image/*" multiple>
+<input type="file" id="file" accept="image/*,.heic,.heif" multiple>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script>
@@ -68,7 +77,8 @@ function render(){
   photos.slice(0,SLOTS.length).forEach((src,i)=>{
     const d=document.createElement('div');d.className='polaroid';
     d.style.width=(innerWidth<520?60:76)+'px';d.style.zIndex=4+i;
-    d.innerHTML=`<img src="${src}">`;
+    const im=document.createElement('img');im.alt='照片';im.onerror=()=>{d.style.display='none';toast('有一张照片没显示出来，换一张试试')};im.src=src;d.appendChild(im);
+    d.style.transform=`translate(${SLOTS[i][0]*innerWidth}px,${SLOTS[i][1]*innerHeight}px) translate(-50%,-50%)`;
     d.onclick=()=>{viewing=i;$('viewerImg').src=src;$('viewer').classList.add('show')};
     box.appendChild(d);photoEls.push(d);
   });
@@ -91,18 +101,21 @@ function placePhotos(t){
 }
 
 /* ---------- 添加照片 ---------- */
-function compress(file){return new Promise((res,rej)=>{
-  const img=new Image(),url=URL.createObjectURL(file);
-  img.onload=()=>{const max=340,s=Math.min(1,max/Math.max(img.width,img.height));
-    const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    res(c.toDataURL('image/jpeg',0.68))};
-  img.onerror=rej;img.src=url})}
+async function compress(file){
+  const draw=(bmp,w,h)=>{const max=340,sc=Math.min(1,max/Math.max(w,h));
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.68)};
+  try{const bmp=await createImageBitmap(file);const out=draw(bmp,bmp.width,bmp.height);bmp.close&&bmp.close();return out}catch(_){}
+  try{return await new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{try{res(draw(img,img.naturalWidth,img.naturalHeight))}catch(e){rej(e)}URL.revokeObjectURL(url)};
+    img.onerror=e=>{URL.revokeObjectURL(url);rej(e)};img.src=url})}catch(_){}
+  return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
+}
 $('addBtn').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
   toast('正在挂照片…');
-  for(const f of files){if(photos.length>=15){toast('最多15张，超出的没挂');break}try{photos.push(await compress(f))}catch(_){}}
-  saveLocal();render();toast('挂好了，分享出去照片会跟着链接走')};
+  for(const f of files){if(photos.length>=15){toast('最多15张，超出的没挂');break}try{photos.push(await compress(f))}catch(_){toast('这张照片读不出来（可能是HEIC），换JPG/PNG试试')}}
+  saveLocal();render();placePhotos(0);toast('挂好了 '+photos.length+' 张，，分享出去照片会跟着链接走')};
 $('clearBtn').onclick=()=>{if(!photos.length)return;if(confirm('清空照片？')){photos=[];saveLocal();render();history.replaceState(null,'',location.pathname)}};
 $('closeBtn').onclick=()=>$('viewer').classList.remove('show');
 $('viewer').onclick=e=>{if(e.target.id==='viewer')$('viewer').classList.remove('show')};
@@ -286,7 +299,12 @@ function frame(now){
   }
   ctx.globalAlpha=1;
   placePhotos(t);
-  requestAnimationFrame(frame);
+  $('intro').onclick=()=>{$('intro').classList.add('hide');morph=1;morphTarget=0;setMorph(0);
+  try{const AC=new (window.AudioContext||window.webkitAudioContext)();const notes=[659,659,659,659,659,659,659,784,523,587,659];
+  notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.12,AC.currentTime+i*.32);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+i*.32+.5);
+  o.connect(g).connect(AC.destination);o.start(AC.currentTime+i*.32);o.stop(AC.currentTime+i*.32+.55)})}catch(_){}};
+requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 </script></body></html>
