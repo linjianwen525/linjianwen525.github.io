@@ -733,7 +733,7 @@ const SpaceActivities = (() => {
   // ==================== 4. 火箭工坊：图形化配色 + 推拉充能 + 震动烟雾 ====================
   function renderRocket(mount, ctxApi) {
     const T = tier();
-    const state = { noseColor: "#a34a3c", bodyColor: "#e8e2d4", wingColor: "#5b6472", fuel: 0, launching: false };
+    const state = { noseColor: "#a34a3c", bodyColor: "#e8e2d4", wingColor: "#5b6472", fuel: 0, launching: false, credits: 0 };
     const timers = makeTimers();
     const PALETTE = {
       noseColor: [["#a34a3c", "砖红"], ["#c8a96a", "黄铜"], ["#3d5a73", "石墨蓝"]],
@@ -774,8 +774,8 @@ const SpaceActivities = (() => {
               <div class="pump-handle" id="pump-handle"><span></span></div>
             </div>
             <div class="pump-actions">
-              <p class="zone-hint-text">上下推拉手柄充能<br>每推拉一次，能量涨一格</p>
-              <button class="secondary-kiosk-btn" id="btn-pump-once" type="button">推拉一次</button>
+              <p class="zone-hint-text">先答对一道题，才能推拉一次<br>答对一题，能量涨一格</p>
+              <button class="secondary-kiosk-btn" id="btn-pump-once" type="button" disabled>先答题解锁推拉</button>
               <button class="giant-cta-btn small" id="btn-launch" type="button" disabled>点火发射</button>
             </div>
           </div>
@@ -793,7 +793,9 @@ const SpaceActivities = (() => {
     const launchBtn = mount.querySelector("#btn-launch");
     const pumpTrack = mount.querySelector("#pump-track");
     const pumpHandle = mount.querySelector("#pump-handle");
-    const strokeGain = [0, 50, 25, 20][T];
+    const strokeGain = [0, 50, 25, 50][T];
+    const pumpBtn = mount.querySelector("#btn-pump-once");
+    function refreshPump(){ pumpBtn.disabled = state.credits<=0 || state.fuel>=100; pumpBtn.textContent = state.fuel>=100 ? "能量已满" : state.credits>0 ? `推拉一次（可用 ${state.credits} 次）` : "先答题解锁推拉"; }
 
     const updateRocket = (flame = false) => {
       rocketEl.innerHTML = SpaceArt.rocketSVG({ ...state, flame });
@@ -814,6 +816,8 @@ const SpaceActivities = (() => {
     }
     function addFuel(ev) {
       if (state.launching || state.fuel >= 100) return;
+      if (state.credits <= 0) { bannerEl.textContent = "先答对一道题，才能推拉一次。"; SpaceAudio.playPop(); mount.querySelector('[data-quiz="rocket"]').scrollIntoView({behavior:"smooth",block:"center"}); return; }
+      state.credits--;
       state.fuel = Math.min(100, state.fuel + strokeGain);
       fuelFill.style.width = `${state.fuel}%`;
       fuelText.textContent = `${state.fuel}%`;
@@ -826,7 +830,7 @@ const SpaceActivities = (() => {
       } else if (state.fuel % 50 === 0) {
         SpaceAudio.speak("rocket_fuel_more");
       }
-      refreshLaunchBtn();
+      refreshLaunchBtn(); refreshPump();
     }
     mount.querySelector("#btn-pump-once").addEventListener("click", (e) => {
       pumpHandle.classList.remove("pump-anim"); void pumpHandle.offsetWidth;
@@ -908,7 +912,7 @@ const SpaceActivities = (() => {
         ctxApi.awardBadge("rocket");
         timers.after(2900, () => {
           padEl.classList.remove("pad-rumble");
-          state.launching = false; state.fuel = 0;
+          state.launching = false; state.fuel = 0; state.credits = 0; refreshPump();
           fuelFill.style.width = "0%"; fuelText.textContent = "0%";
           rocketEl.style.transition = "none";
           rocketEl.classList.remove("launching");
@@ -922,9 +926,12 @@ const SpaceActivities = (() => {
     });
 
     bindQuiz(mount, "rocket", ctxApi, () => {
-      if (state.fuel >= 100) bannerEl.textContent = "顺序题答对，可以点火发射。";
-      refreshLaunchBtn();
+      state.credits++;
+      bannerEl.textContent = state.fuel >= 100 ? "答对啦，能量已满，可以点火发射。" : `答对啦，解锁推拉一次（可用 ${state.credits} 次），快去推手柄。`;
+      refreshLaunchBtn(); refreshPump();
+      pumpBtn.scrollIntoView({behavior:"smooth",block:"center"});
     });
+    refreshPump();
     updateRocket(false);
     refreshLaunchBtn();
     SpaceAudio.speak("rocket_intro");
