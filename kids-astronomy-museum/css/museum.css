@@ -498,3 +498,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--brass);out
 
 .toy-real-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:toyPop .8s ease both}
 .toy-credit{position:absolute;top:4%;left:5%;background:rgba(8,12,20,.8);color:#e8c98a;padding:6px 12px;font-size:14px;border-radius:6px}
+
+.toy-result{display:inline-block;font-size:26px;font-weight:800;padding:8px 22px;border-radius:8px;margin-top:6px}
+.toy-result.ok{background:#2e7d32;color:#fff}
+.toy-result.no{background:#b3261e;color:#fff}
