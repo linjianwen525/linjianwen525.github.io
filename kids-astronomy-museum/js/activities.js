@@ -327,8 +327,8 @@ const SpaceActivities = (() => {
           cap.innerHTML=`<div>${storyText(p,true)}</div><div class="toy-q">${qq[0]}</div><div class="toy-opts"><button type="button" data-ok="1">${qq[1]}</button><button type="button" data-ok="0">${qq[2]}</button>${qq[3]?`<button type="button" data-ok="0">${qq[3]}</button>`:""}</div><div class="toy-fb"></div>`;
           cap.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
             const fb=cap.querySelector(".toy-fb");
-            if(b.dataset.ok==="1"){toyCounts[p.id]=(toyCounts[p.id]||0)+1; localStorage.setItem("toy-counts",JSON.stringify(toyCounts));fb.innerHTML='<span class="toy-result ok">✓ 答对啦</span>';b.classList.add("correct");cap.querySelectorAll("button").forEach(x=>x.disabled=true);SpaceAudio.playFanfare();ctxApi.burstParticles(innerWidth/2,innerHeight/2,26);setTimeout(()=>{fx.innerHTML="";},1800);}
-            else{fb.innerHTML='<span class="toy-result no">✕ 答错啦，再选一次</span>';b.classList.add("wrong");b.disabled=true;SpaceAudio.playPop();}
+            if(b.dataset.ok==="1"){toyCounts[p.id]=(toyCounts[p.id]||0)+1; localStorage.setItem("toy-counts",JSON.stringify(toyCounts));fb.innerHTML='<span class="toy-result ok">✓ 答对啦</span>';b.classList.add("correct");cap.querySelectorAll("button").forEach(x=>x.disabled=true);SpaceAudio.playFanfare();SpaceAudio.speak("答对啦。"+qq[1]+"。",{force:true});ctxApi.burstParticles(innerWidth/2,innerHeight/2,26);setTimeout(()=>{fx.innerHTML="";},3400);}
+            else{fb.innerHTML='<span class="toy-result no">✕ 答错啦，再选一次</span>';b.classList.add("wrong");b.disabled=true;SpaceAudio.playPop();SpaceAudio.speak("答错啦，再选一次。",{force:true});}
           }));
           fx.appendChild(cap);
           setTimeout(()=>SpaceAudio.speak(qq[0]+"。第一个，"+qq[1]+"。第二个，"+qq[2]+(qq[3]?"。第三个，"+qq[3]:""),{force:true}),700);
