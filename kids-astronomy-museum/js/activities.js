@@ -274,6 +274,8 @@ const SpaceActivities = (() => {
       : (toy ? p.toyStory : p.story) + " " + PLANET_DA[p.id];
 
     function updateView(speakIntro = true) {
+      const fx0 = mount.querySelector("#toy-fx"); if (fx0) fx0.innerHTML = "";
+      heroImg.classList.remove("toy-spin","toy-glow","toy-shake","toy-bounce");
       const p = PLANETS[currentIdx];
       heroImg.innerHTML = SpaceArt.planetSVG(p.id);
       heroImg.classList.toggle("is-saturn", p.id === "saturn");
@@ -307,9 +309,18 @@ const SpaceActivities = (() => {
           void heroImg.offsetWidth; heroImg.classList.add(anim);
           const ring=document.createElement("div"); ring.className="toy-orbit"; fx.appendChild(ring);
           const cap=document.createElement("div"); cap.className="toy-caption";
-          const QS={earth:["地球适合生活靠什么？","水、空气和适宜温度","只有石头"],sun:["太阳为什么发光？","自己燃烧发光","反射月亮光"],mercury:["水星跑得快还是慢？","最快","最慢"],venus:["金星什么时候容易看见？","清晨或傍晚","正午"],mars:["火星是什么颜色？","红色","蓝色"],jupiter:["木星个头怎么样？","最大","最小"],saturn:["土星光环是什么？","冰晶和碎石","彩虹"],uranus:["天王星怎么转？","侧着身子转","倒立转"],neptune:["海王星风大不大？","风很大","没风"]};
-          const qq=QS[p.id]||QS.earth;
-          cap.innerHTML=`<div>${storyText(p,true)}</div><div class="toy-q">${qq[0]}</div><div class="toy-opts"><button type="button" data-ok="1">${qq[1]}</button><button type="button" data-ok="0">${qq[2]}</button></div><div class="toy-fb"></div>`;
+          const QS={
+          earth:[["我们住在哪个星球？","地球","火星"],["地球适合生活靠什么？","水、空气和适宜温度","只有石头"],["地球有生命的三个条件是？","液态水、大气、适宜温度","金子、宝石、石油","月亮、星星、云"]],
+          sun:[["太阳会发光吗？","会","不会"],["太阳和行星谁自己发光？","太阳","行星"],["没有太阳，地球会怎样？","又黑又冷","更暖和","照常四季"]],
+          mercury:[["水星大还是小？","最小","最大"],["水星绕太阳快还是慢？","最快","最慢"],["水星离太阳最近，为什么夜里很冷？","没有大气保温","太阳熄火","离月亮太近"]],
+          venus:[["金星亮不亮？","很亮","不亮"],["金星什么时候容易看见？","清晨或傍晚","正午"],["金星为什么最热？","厚云层保温","离太阳最近","自己发光"]],
+          mars:[["火星是什么颜色？","红色","蓝色"],["火星车去火星做什么？","拍照探查","种菜","游泳"],["火星红色来自什么？","铁锈一样的土壤","红油漆","火山喷火"]],
+          jupiter:[["木星大还是小？","最大","最小"],["木星大红斑是什么？","巨大风暴","大眼睛"],["木星能装下多少个地球？","一千多个","十个","两个"]],
+          saturn:[["土星戴着什么？","大光环","帽子"],["土星光环是什么？","冰晶和碎石","彩虹"],["土星光环主要由什么组成？","冰粒和岩石碎块","金子","云朵"]],
+          uranus:[["天王星什么颜色？","淡蓝色","红色"],["天王星怎么转？","侧着身子转","倒立转"],["天王星侧着转可能因为？","很久以前被撞过","风太大","自己喜欢"]],
+          neptune:[["海王星什么颜色？","深蓝色","黄色"],["海王星风大不大？","风很大","没风"],["海王星离太阳远，所以？","又冷又暗","又热又亮","四季很快"]]};
+          const qq=(QS[p.id]||QS.earth)[T-1];
+          cap.innerHTML=`<div>${storyText(p,true)}</div><div class="toy-q">${qq[0]}</div><div class="toy-opts"><button type="button" data-ok="1">${qq[1]}</button><button type="button" data-ok="0">${qq[2]}</button>${qq[3]?`<button type="button" data-ok="0">${qq[3]}</button>`:""}</div><div class="toy-fb"></div>`;
           cap.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
             const fb=cap.querySelector(".toy-fb");
             if(b.dataset.ok==="1"){fb.textContent="答对啦。";b.classList.add("correct");SpaceAudio.playFanfare();}
