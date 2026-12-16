@@ -623,7 +623,7 @@ const SpaceActivities = (() => {
           </div>
           <div class="charge-wrap"><div class="charge-fill" id="charge-fill"></div></div>
           <button class="chunky-action-btn charge-btn" id="charge-btn" type="button">按住蓄力</button>
-          <p class="zone-hint-text" id="jump-result">${["", "按住按钮蓄力，松手看谁跳得高。", "同样的力气，左右比一比：为什么月球上跳得更高？", "月球引力约为地球六分之一，同样的力气跳得约六倍高。"][T]}</p>
+          <p class="zone-hint-text" id="jump-result" style="display:none"></p>
           ${zoneIntroHTML("moon")}${challengeHTML("moon")}${quizHTML("moon")}
         </div>
       </div>
@@ -730,7 +730,7 @@ const SpaceActivities = (() => {
       resultEl.textContent = T === 1
         ? "月球上跳得好高好高。"
         : `同样的力气：地球跳 ${Math.round(earthH / 10)} 格，月球跳约 ${Math.round(moonH / 10)} 格——引力小，跳得高、落得慢。`;
-      SpaceAudio.speak(jumpCount % 2 === 1 ? "jump_moon" : "jump_earth");
+      setTimeout(()=>SpaceAudio.speak(T===1?"月球上跳得好高好高。因为月球拉住我们的力气小。":"同样的力气，月球上跳得约六倍高。因为月球引力只有地球的六分之一，跳得高，落得慢。",{force:true}),1600);
       if (phaseCount >= needPhases) ctxApi.awardBadge("moon");
     }
     chargeBtn.addEventListener("pointerdown", (e) => {
