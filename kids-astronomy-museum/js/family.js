@@ -30,6 +30,7 @@ const MomoFamily = (() => {
   }
   const tier = () => (group() ? GROUPS[group()].tier : 2);
   const needsAgeSelection = () => !group();
+  function clearAge(){ try{localStorage.removeItem(AGE_KEY);}catch(e){} refreshParentAgeLabel(); }
   function refreshParentAgeLabel() {
     if (!parentAgeLabel) return;
     const g = group();
@@ -234,7 +235,7 @@ const MomoFamily = (() => {
   renderParentGuide();
 
   return {
-    group, tier, needsAgeSelection, showAgeScreen,
+    group, tier, needsAgeSelection, showAgeScreen, clearAge,
     openParent, closeParent, openSenses, closeSenses,
     startSessionTimer, stopSessionTimer, showRestModal,
     REST_MS, GROUPS,

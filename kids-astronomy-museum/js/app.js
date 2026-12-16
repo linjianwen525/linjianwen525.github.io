@@ -177,7 +177,7 @@
 
   function resetKioskToAttract() {
     SpaceAudio.stopSpeech();
-    if (window.MomoFamily) { MomoFamily.stopSessionTimer(); MomoFamily.closeParent(); MomoFamily.closeSenses(); }
+    if (window.MomoFamily) { MomoFamily.stopSessionTimer(); MomoFamily.closeParent(); MomoFamily.closeSenses(); MomoFamily.clearAge(); }
     earnedBadges.clear(); celebrationShown = false;
     celebrationModal.classList.add("hidden");
     updateBadgeUI();
