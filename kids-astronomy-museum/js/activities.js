@@ -175,7 +175,7 @@ const SpaceActivities = (() => {
       bindOpts();
     }
     function nextQ(){
-      if(qi < bank.length-1){ qi++; setTimeout(renderQ, 1400); }
+      if(qi < bank.length-1){ qi++; setTimeout(renderQ, 3200); }
       else if(countEl) countEl.textContent = `全部 ${bank.length} 题答完啦`;
     }
     function bindOpts(){
@@ -187,17 +187,17 @@ const SpaceActivities = (() => {
           fb.textContent = step > q.options.length ? q.ok : `对啦，继续找第 ${step} 个。`;
           SpaceAudio.playNote(step + 2);
           if (step > q.options.length) {
-            quizPassed[zone] = true; SpaceAudio.playFanfare();
+            quizPassed[zone] = true; SpaceAudio.playFanfare(); SpaceAudio.speak(q.ok,{force:true});
             ctxApi.burstParticles(ev.clientX, ev.clientY, 20); if (onPass) onPass(); nextQ();
           }
-        } else { btn.classList.add("wrong"); fb.textContent = "还不对。" + q.hint; SpaceAudio.playPop(); }
+        } else { btn.classList.add("wrong"); fb.textContent = "还不对。" + q.hint; SpaceAudio.playPop(); SpaceAudio.speak("还不对。"+q.hint,{force:true}); }
       } else if (v === 1) {
         btn.classList.add("correct"); quizPassed[zone] = true; fb.textContent = q.ok;
-        SpaceAudio.playFanfare(); ctxApi.burstParticles(ev.clientX, ev.clientY, 20);
+        SpaceAudio.playFanfare(); SpaceAudio.speak(q.ok,{force:true}); ctxApi.burstParticles(ev.clientX, ev.clientY, 20);
         box.querySelectorAll(".quiz-option").forEach((b) => (b.disabled = true));
         if (onPass) onPass();
         nextQ();
-      } else { btn.classList.add("wrong"); fb.textContent = "再试一次。" + q.hint; SpaceAudio.playPop(); }
+      } else { btn.classList.add("wrong"); fb.textContent = "再试一次。" + q.hint; SpaceAudio.playPop(); SpaceAudio.speak("再试一次。"+q.hint,{force:true}); }
     }));
     }
     renderQ();
