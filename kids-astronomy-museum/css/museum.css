@@ -508,3 +508,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--brass);out
 .daynight-line{position:absolute;top:6%;left:50%;width:2px;height:72%;background:repeating-linear-gradient(#e8c98a 0 6px,transparent 6px 12px)}
 .daynight-sun{position:absolute;top:10%;left:24%;color:#ffd98a;font-size:30px;text-shadow:0 0 16px #ffd98a}
 .daynight-moon{position:absolute;top:10%;right:22%;color:#e8e2d4;font-size:28px;text-shadow:0 0 12px #fff}
+
+.daynight-wrap{overflow:hidden}
+.daynight-shade{top:0;right:0;width:50%;height:100%;border-radius:0;clip-path:circle(38% at 50% 50%)}
+.daynight-line{top:12%;height:76%}
