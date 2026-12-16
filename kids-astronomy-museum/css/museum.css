@@ -514,3 +514,5 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--brass);out
 .daynight-line{top:12%;height:76%}
 
 .read-btn{background:#e8c98a;color:#111;border:0;padding:8px 16px;font-size:16px;border-radius:999px;cursor:pointer;vertical-align:middle}
+
+.daynight-shade{top:0;left:50%;right:auto;width:50%;height:100%;clip-path:none;-webkit-mask-image:radial-gradient(ellipse 132% 62% at 0% 50%,#000 54%,transparent 72%);mask-image:radial-gradient(ellipse 132% 62% at 0% 50%,#000 54%,transparent 72%)}
