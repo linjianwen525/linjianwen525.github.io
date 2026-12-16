@@ -147,6 +147,7 @@ const SpaceActivities = (() => {
     QUIZZES[z][t]=[base].concat(QUIZ_EXTRA[z][t].map(a=>({q:a[0],options:a[1],ok:a[2],hint:a[3],type:a[4]})));
   }));
   const quizPassed = {};
+  const toyAnswered = new Set();
   function quizHTML(zone) {
     const q = QUIZZES[zone][tier()][0];
     return `<section class="age-quiz" data-quiz="${zone}" aria-label="小题目">
@@ -320,10 +321,11 @@ const SpaceActivities = (() => {
           uranus:[["天王星什么颜色？","淡蓝色","红色"],["天王星怎么转？","侧着身子转","倒立转"],["天王星侧着转可能因为？","很久以前被撞过","风太大","自己喜欢"]],
           neptune:[["海王星什么颜色？","深蓝色","黄色"],["海王星风大不大？","风很大","没风"],["海王星离太阳远，所以？","又冷又暗","又热又亮","四季很快"]]};
           const qq=(QS[p.id]||QS.earth)[T-1];
-          cap.innerHTML=`<div>${storyText(p,true)}</div><div class="toy-q">${qq[0]}</div><div class="toy-opts"><button type="button" data-ok="1">${qq[1]}</button><button type="button" data-ok="0">${qq[2]}</button>${qq[3]?`<button type="button" data-ok="0">${qq[3]}</button>`:""}</div><div class="toy-fb"></div>`;
+          if(toyAnswered.has(p.id)){cap.innerHTML=`<div>${storyText(p,true)}</div><div class="toy-fb">这颗星球的题目答对过啦。</div>`;}
+          else cap.innerHTML=`<div>${storyText(p,true)}</div><div class="toy-q">${qq[0]}</div><div class="toy-opts"><button type="button" data-ok="1">${qq[1]}</button><button type="button" data-ok="0">${qq[2]}</button>${qq[3]?`<button type="button" data-ok="0">${qq[3]}</button>`:""}</div><div class="toy-fb"></div>`;
           cap.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
             const fb=cap.querySelector(".toy-fb");
-            if(b.dataset.ok==="1"){fb.textContent="答对啦。";b.classList.add("correct");SpaceAudio.playFanfare();}
+            if(b.dataset.ok==="1"){toyAnswered.add(p.id);fb.textContent="答对啦。";b.classList.add("correct");SpaceAudio.playFanfare();}
             else{fb.textContent="再想想，选另一个试试。";b.classList.add("wrong");SpaceAudio.playPop();}
           }));
           fx.appendChild(cap);
