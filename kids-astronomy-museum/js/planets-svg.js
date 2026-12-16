@@ -62,7 +62,7 @@ const SpaceArt = (() => {
     const line = (inner) => `<svg viewBox="0 0 180 180" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
     return {
       solar: planetSVG("saturn"),
-      daynight: planetSVG("earth"),
+      daynight: `<span class="daynight-wrap">${planetSVG("earth")}<span class="daynight-shade"></span><span class="daynight-sun">☀</span><span class="daynight-moon">☾</span><span class="daynight-line"></span></span>`,
       moon: line(`<circle cx="90" cy="90" r="54" fill="none" stroke="#e8e2d4" stroke-width="1.5"/><path d="M90 36 A54 54 0 0 1 90 144 A68 68 0 0 0 90 36Z" fill="#e8e2d4" opacity=".88"/><circle cx="48" cy="48" r="1.8" fill="#c8a96a"/><circle cx="140" cy="132" r="1.8" fill="#9aa3b2"/>`),
       rocket: rocketSVG({}),
       stars: line(`<polyline points="26,128 58,88 92,102 126,58 152,76" fill="none" stroke="#c8a96a" stroke-width="1.5"/><g fill="#f2eee5"><circle cx="26" cy="128" r="3"/><circle cx="58" cy="88" r="3"/><circle cx="92" cy="102" r="3"/><circle cx="126" cy="58" r="4"/><circle cx="152" cy="76" r="3"/></g><g fill="#9aa3b2"><circle cx="42" cy="42" r="1.4"/><circle cx="112" cy="140" r="1.4"/><circle cx="154" cy="34" r="1.4"/></g>`),
