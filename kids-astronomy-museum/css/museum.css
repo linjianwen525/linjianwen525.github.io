@@ -465,3 +465,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--brass);out
   .kiosk-icon-btn .mini-label{display:none}
   .pump-row{gap:16px}
 }
+
+.planet-frame{position:relative}
+.toy-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.toy-fx-item{position:absolute;top:12%;font-size:44px;animation:toyPop 1.6s ease both}
+@keyframes toyPop{0%{transform:scale(0) translateY(30px);opacity:0}35%{transform:scale(1.35) translateY(0);opacity:1}70%{transform:scale(1)}100%{transform:scale(1.05) translateY(-8px);opacity:1}}
+.toy-rain{position:absolute;top:-4%;width:3px;height:22px;border-radius:3px;background:linear-gradient(#9fd4ff,transparent);animation:toyRain 1.1s linear 2}
+@keyframes toyRain{to{transform:translateY(420px);opacity:0}}
+.quiz-count{color:var(--brass,#c8a96a);font-size:13px;letter-spacing:.15em;margin:0 0 6px}

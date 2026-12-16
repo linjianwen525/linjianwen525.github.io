@@ -124,10 +124,33 @@ const SpaceActivities = (() => {
       3: { q: "古人为什么用北斗七星认方向？", options: [["它能指向北极星，帮助找北方", 1], ["它每天换位置乱跑", 0], ["它是最热的星星", 0]], ok: "推理正确。北极星能帮助判断北方。", hint: "想想勺口指向哪里。" },
     },
   };
+
+  const QUIZ_EXTRA = {
+    solar:{1:[["哪个星球是我们的家？",[["地球",1],["火星",0]],"答对啦。我们住在地球上。","想想我们住在哪里。"],["太阳会发光吗？",[["会",1],["不会",0]],"答对啦。太阳自己发光。","白天亮亮的是谁？"],["哪个星球红红的？",[["火星",1],["地球",0]],"答对啦。火星是红色的。","找红色的那个。"],["月亮绕着谁转？",[["地球",1],["太阳",0]],"答对啦。月亮绕地球转。","月亮是地球的好朋友。"]],
+    2:[["离太阳最近的行星是？",[["水星",1],["金星",0],["地球",0]],"答对啦。水星离太阳最近。","跑最快那个。"],["哪颗行星有大红斑？",[["木星",1],["土星",0],["火星",0]],"答对啦。木星有大红斑。","最大的那个。"],["地球为什么有四季？",[["地轴倾斜绕太阳转",1],["太阳变大变小",0],["月亮挡住",0]],"答对啦。地轴倾斜造成四季。","想想地球歪着身子。"],["哪颗行星最热？",[["金星",1],["水星",0],["火星",0]],"答对啦。金星最热。","云层厚厚那个。"]],
+    3:[["按离太阳远近依次点：",[["地球",2],["水星",1],["火星",3]],"排序正确。水星、地球、火星。","先找最近的。","order"],["按个头从大到小依次点：",[["地球",2],["木星",1],["水星",3]],"排序正确。木星、地球、水星。","先找最大的。","order"]]},
+    daynight:{1:[["太阳升起是？",[["早晨",1],["夜晚",0]],"答对啦。太阳升起是早晨。","天亮了。"],["星星什么时候看得见？",[["夜晚",1],["中午",0]],"答对啦。夜晚看星星。","天黑的时候。"],["小朋友白天做什么？",[["上学玩耍",1],["睡觉",0]],"答对啦。白天活动。","太阳出来啦。"],["月亮出来是？",[["夜晚",1],["早晨",0]],"答对啦。夜晚看月亮。","天黑啦。"]],
+    2:[["地球自转一圈约多久？",[["一天",1],["一年",0],["一小时",0]],"答对啦。约24小时。","昼夜交替一次。"],["太阳东升西落因为？",[["地球自转",1],["太阳绕地球",0],["风吹的",0]],"答对啦。地球自转。","我们跟着地球转。"],["正午影子通常？",[["最短",1],["最长",0],["没有",0]],"答对啦。正午影子短。","太阳在头顶。"]],
+    3:[["地球自转方向是？",[["自西向东",1],["自东向西",0],["上下转",0]],"答对啦。自西向东。","太阳东升。"]]},
+    moon:{1:[["月亮像小船叫？",[["弯月",1],["满月",0]],"答对啦。弯弯像小船。","弯弯的。"],["满月像什么？",[["大圆盘",1],["小船",0]],"答对啦。圆圆像盘子。","圆圆的。"],["月亮自己发光吗？",[["不发光",1],["发光",0]],"答对啦。它反射太阳光。","借太阳的光。"],["晚上谁陪我们？",[["月亮",1],["太阳",0]],"答对啦。月亮陪我们。","夜空里。"]],
+    2:[["月相变化周期约？",[["一个月",1],["一天",0],["一年",0]],"答对啦。约29.5天。","农历一个月。"],["月亮绕地球转一圈约？",[["27天多",1],["1天",0],["365天",0]],"答对啦。约27.3天。","接近一个月。"],["日食时谁挡住太阳？",[["月亮",1],["地球",0],["云",0]],"答对啦。月亮挡住。","月亮跑到中间。"]],
+    3:[["月食时谁的影子落在月亮上？",[["地球",1],["太阳",0],["火星",0]],"答对啦。地球的影子。","地球在中间。"]]},
+    rocket:{1:[["火箭飞向哪里？",[["太空",1],["大海",0]],"答对啦。飞向太空。","往天上飞。"],["宇航员坐什么？",[["火箭",1],["汽车",0]],"答对啦。坐火箭。","飞得最高。"],["发射要倒数吗？",[["要",1],["不要",0]],"答对啦。倒数321。","321点火。"],["火箭尖尖的为什么？",[["减少阻力",1],["好看",0]],"答对啦。飞得更快。","穿过空气。"]],
+    2:[["火箭靠什么前进？",[["喷气反推",1],["翅膀扇",0],["风吹",0]],"答对啦。反作用力。","向后喷气向前飞。"],["中国空间站叫？",[["天宫",1],["天和",0],["嫦娥",0]],"答对啦。天宫空间站。","天上的宫殿。"],["第一位中国宇航员是？",[["杨利伟",1],["聂海胜",0],["翟志刚",0]],"答对啦。杨利伟。","神舟五号。"]],
+    3:[["火箭分级抛掉空壳为了？",[["减轻重量",1],["好看",0],["减速",0]],"答对啦。减轻重量飞更远。","轻装上阵。"]]},
+    stars:{1:[["北斗七星有几颗？",[["7颗",1],["5颗",0]],"答对啦。七颗星。","数一数。"],["星星在什么时候亮？",[["夜晚",1],["中午",0]],"答对啦。夜晚看星星。","天黑啦。"],["北极星指哪个方向？",[["北方",1],["南方",0]],"答对啦。指向北方。","名字里有北。"],["星星会眨眼是？",[["空气抖动",1],["星星累了",0]],"答对啦。大气让它闪烁。","空气在动。"]],
+    2:[["北斗七星属于哪个星座？",[["大熊座",1],["狮子座",0],["天鹅座",0]],"答对啦。大熊座。","大勺子在大熊身上。"],["夏季大三角不包括？",[["北极星",1],["织女星",0],["牛郎星",0]],"答对啦。北极星不在里面。","牛郎织女天津四。"],["流星是什么？",[["小天体烧起来",1],["星星掉下来",0],["飞机",0]],"答对啦。尘埃烧亮。","划过天空。"]],
+    3:[["星座图案是？",[["人们想象连线",1],["星星真连在一起",0],["云画的",0]],"答对啦。是想象的图案。","帮助认星。"]]}
+  };
+  Object.keys(QUIZ_EXTRA).forEach(z=>Object.keys(QUIZ_EXTRA[z]).forEach(t=>{
+    const base=QUIZZES[z][t];
+    QUIZZES[z][t]=[base].concat(QUIZ_EXTRA[z][t].map(a=>({q:a[0],options:a[1],ok:a[2],hint:a[3],type:a[4]})));
+  }));
   const quizPassed = {};
   function quizHTML(zone) {
-    const q = QUIZZES[zone][tier()];
+    const q = QUIZZES[zone][tier()][0];
     return `<section class="age-quiz" data-quiz="${zone}" aria-label="小题目">
+      <p class="quiz-count"></p>
       <p class="quiz-q">${q.q}</p>
       <div class="quiz-options">${q.options.map((o) =>
         `<button type="button" class="quiz-option" data-val="${o[1]}">${o[0]}</button>`).join("")}</div>
@@ -136,9 +159,25 @@ const SpaceActivities = (() => {
   function bindQuiz(mount, zone, ctxApi, onPass) {
     const box = mount.querySelector(`[data-quiz="${zone}"]`);
     if (!box) return;
-    const q = QUIZZES[zone][tier()];
+    const bank = QUIZZES[zone][tier()];
+    let qi = 0, q = bank[0];
     const fb = box.querySelector(".quiz-feedback");
     let step = 1;
+    const countEl = box.querySelector(".quiz-count");
+    function renderQ(){
+      q = bank[qi]; step = 1;
+      box.querySelector(".quiz-q").textContent = q.q;
+      if(countEl) countEl.textContent = `第 ${qi+1} / ${bank.length} 题`;
+      const wrap = box.querySelector(".quiz-options");
+      wrap.innerHTML = q.options.map(o=>`<button type="button" class="quiz-option" data-val="${o[1]}">${o[0]}</button>`).join("");
+      fb.textContent = "";
+      bindOpts();
+    }
+    function nextQ(){
+      if(qi < bank.length-1){ qi++; setTimeout(renderQ, 1400); }
+      else if(countEl) countEl.textContent = `全部 ${bank.length} 题答完啦`;
+    }
+    function bindOpts(){
     box.querySelectorAll(".quiz-option").forEach((btn) => btn.addEventListener("click", (ev) => {
       const v = Number(btn.dataset.val);
       if (q.type === "order") {
@@ -148,7 +187,7 @@ const SpaceActivities = (() => {
           SpaceAudio.playNote(step + 2);
           if (step > q.options.length) {
             quizPassed[zone] = true; SpaceAudio.playFanfare();
-            ctxApi.burstParticles(ev.clientX, ev.clientY, 20); if (onPass) onPass();
+            ctxApi.burstParticles(ev.clientX, ev.clientY, 20); if (onPass) onPass(); nextQ();
           }
         } else { btn.classList.add("wrong"); fb.textContent = "还不对。" + q.hint; SpaceAudio.playPop(); }
       } else if (v === 1) {
@@ -156,8 +195,11 @@ const SpaceActivities = (() => {
         SpaceAudio.playFanfare(); ctxApi.burstParticles(ev.clientX, ev.clientY, 20);
         box.querySelectorAll(".quiz-option").forEach((b) => (b.disabled = true));
         if (onPass) onPass();
+        nextQ();
       } else { btn.classList.add("wrong"); fb.textContent = "再试一次。" + q.hint; SpaceAudio.playPop(); }
     }));
+    }
+    renderQ();
   }
 
   // 计时器登记，cleanup 统一清理
@@ -187,7 +229,7 @@ const SpaceActivities = (() => {
       <div class="planet-stage">
         <div class="planet-hero-box" id="planet-hero">
           <div class="planet-frame temperate" id="planet-frame">
-            <div class="planet-hero-img" id="planet-hero-img"></div>
+            <div class="planet-hero-img" id="planet-hero-img"></div><div class="toy-fx" id="toy-fx" aria-hidden="true"></div>
             <canvas class="stroke-canvas" id="stroke-canvas"></canvas>
           </div>
           <div class="temp-scale" aria-hidden="true">
@@ -256,6 +298,19 @@ const SpaceActivities = (() => {
       ctxApi.burstParticles(ev && ev.clientX ? ev.clientX : r.left + r.width / 2,
                             ev && ev.clientY ? ev.clientY : r.top + r.height / 2, 16);
       storyEl.textContent = storyText(p, toyActive);
+      const fx = mount.querySelector("#toy-fx");
+      if (fx) {
+        fx.innerHTML = "";
+        if (toyActive) {
+          const scenes = {earth:["☁","🌧","🌱","🌈"],sun:["☀","✨","🔥"],mercury:["💨","⭐","💨"],venus:["✨","🌟","✨"],mars:["🤖","🔴","⭐"],jupiter:["🌀","⭐","🌀"],saturn:["💍","✨","⭐"],uranus:["❄","⭐","❄"],neptune:["🌊","💨","⭐"]};
+          (scenes[p.id]||["✨","⭐","✨"]).forEach((ch,i)=>{
+            const el=document.createElement("span"); el.className="toy-fx-item"; el.textContent=ch;
+            el.style.left=(18+i*22)+"%"; el.style.animationDelay=(i*0.18)+"s"; fx.appendChild(el);
+          });
+          for(let i=0;i<26;i++){const d=document.createElement("span");d.className="toy-rain";d.style.left=Math.random()*96+"%";d.style.animationDelay=(Math.random()*0.9)+"s";fx.appendChild(d);}
+          frame.scrollIntoView({behavior:"smooth",block:"center"});
+        }
+      }
       if (toyActive) SpaceAudio.speak(p.toyKey);
       visited.add(p.id);
       if (visited.size >= badgeNeed) ctxApi.awardBadge("solar");
@@ -896,13 +951,31 @@ const SpaceActivities = (() => {
       doneText: "洁白的天鹅座张开翅膀，正沿着亮晶晶的银河轻轻飞翔。",
       stars: [[165, 205], [295, 202], [455, 198], [295, 92], [298, 315]],
       extraLines: [[0, 1], [1, 2], [3, 1], [1, 4]], custom: true },
+    { id: "orion", name: "猎户座", introKey: "star_bear_intro", doneKey: "star_bear_done",
+      easy: "点发光的星星，变出一个猎人。",
+      intro: "冬天夜空最亮的星座，腰带上三颗星排成一线。",
+      doneText: "你点亮了猎户座。冬天抬头，腰带三颗星最容易找。",
+      stars: [[200,90],[400,90],[270,200],[300,200],[330,200],[215,320],[385,320]],
+      extraLines: [[0,1],[0,5],[1,6],[5,6]] },
+    { id: "cass", name: "仙后座", introKey: "star_lion_intro", doneKey: "star_lion_done",
+      easy: "点发光的星星，连出一个 W。",
+      intro: "五颗星连成 W 形，像一位女王坐在宝座上。",
+      doneText: "你点亮了仙后座。W 形在北边夜空，帮我们找北极星。",
+      stars: [[110,150],[210,250],[310,140],[410,250],[500,140]],
+      extraLines: [] },
+    { id: "ursa", name: "小熊座 · 小北斗", introKey: "star_swan_intro", doneKey: "star_swan_done",
+      easy: "点发光的星星，连出小勺子。",
+      intro: "小熊座的尾巴尖就是北极星，指向北方。",
+      doneText: "你点亮了小熊座。最亮那颗是北极星，永远指北。",
+      stars: [[480,90],[400,140],[340,190],[300,250],[230,270],[180,220],[250,200]],
+      extraLines: [[3,6]] },
   ];
 
   function renderStars(mount, ctxApi) {
     const T = tier();
     let currentIdx = 0, litCount = 0;
     const timers = makeTimers();
-    const visibleConsts = CONSTELLATIONS.slice(0, [0, 1, 2, 3][T]);
+    const visibleConsts = CONSTELLATIONS;
 
     mount.innerHTML = `
     <div class="zone-panel" data-tier="${T}">
@@ -972,7 +1045,7 @@ const SpaceActivities = (() => {
         const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
         const nx = x + dx * 30, ny = y + dy * 30;
         return `<g class="star-node" data-star="${idx}" role="button" aria-label="第 ${idx + 1} 颗星">
-          <circle cx="${x}" cy="${y}" r="46" fill="transparent"/>
+          <circle cx="${x}" cy="${y}" r="30" fill="transparent"/>
           ${isNext ? `<circle class="star-pulse-ring" cx="${x}" cy="${y}" r="24" fill="none" stroke="#c8a96a" stroke-width="1.6"/>` : ""}
           <circle cx="${x}" cy="${y}" r="${isLit ? 8 : isNext ? 8.5 : 5.5}" fill="${isLit ? "#f2eee5" : isNext ? "#c8a96a" : "#6b7382"}"/>
           ${isLit ? `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="rgba(200,169,106,.55)" stroke-width="1"/>` : ""}
@@ -987,13 +1060,13 @@ const SpaceActivities = (() => {
         const idx = Number(node.dataset.star);
         const totalNow = CONSTELLATIONS[currentIdx].stars.length;
         if (litCount >= totalNow) return;
-        const okTap = T === 1 ? idx >= litCount : idx === litCount;
+        const okTap = idx === litCount;
         if (!okTap) {
           guideEl.textContent = "先点金色光圈里的那颗星，顺序不要乱。";
           SpaceAudio.playPop();
           return;
         }
-        litCount = T === 1 ? idx + 1 : litCount + 1;
+        litCount = litCount + 1;
         SpaceAudio.playNote(litCount - 1);           // 逐星音阶升高
         ctxApi.burstParticles(ev.clientX, ev.clientY, 12);
         drawBoard();
