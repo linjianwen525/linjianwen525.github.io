@@ -1110,6 +1110,11 @@ const SpaceActivities = (() => {
           SpaceAudio.playFanfare();
           SpaceAudio.speak(cc.doneKey);
           ctxApi.awardBadge("stars");
+          if (starsQuiz && starsQuiz.style.display === "none") {
+            starsQuiz.style.display = "";
+            bindQuiz(mount, "stars", ctxApi);
+            setTimeout(()=>starsQuiz.scrollIntoView({behavior:"smooth",block:"center"}),900);
+          }
         }
       }));
     }
@@ -1131,7 +1136,8 @@ const SpaceActivities = (() => {
       SpaceAudio.playPop(); selectConstellation(currentIdx);
     });
 
-    bindQuiz(mount, "stars", ctxApi);
+    const starsQuiz = mount.querySelector('[data-quiz="stars"]');
+    if (starsQuiz) starsQuiz.style.display = "none";
     selectConstellation(0);
     return () => timers.clearAll();
   }
