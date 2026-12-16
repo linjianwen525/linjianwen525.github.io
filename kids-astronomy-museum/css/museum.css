@@ -473,3 +473,17 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--brass);out
 .toy-rain{position:absolute;top:-4%;width:3px;height:22px;border-radius:3px;background:linear-gradient(#9fd4ff,transparent);animation:toyRain 1.1s linear 2}
 @keyframes toyRain{to{transform:translateY(420px);opacity:0}}
 .quiz-count{color:var(--brass,#c8a96a);font-size:13px;letter-spacing:.15em;margin:0 0 6px}
+
+.toy-spin{animation:toySpin 2.8s ease-in-out}
+@keyframes toySpin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(14deg) scale(1.12)}100%{transform:rotate(0) scale(1)}}
+.toy-glow{animation:toyGlow 2.8s ease-in-out}
+@keyframes toyGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7) drop-shadow(0 0 42px rgba(255,205,110,.95));transform:scale(1.08)}}
+.toy-shake{animation:toyShake .45s ease-in-out 6}
+@keyframes toyShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-14px) rotate(-2deg)}75%{transform:translateX(14px) rotate(2deg)}}
+.toy-bounce{animation:toyBounce 1s ease-in-out 3}
+@keyframes toyBounce{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-34px) scale(1.07)}70%{transform:translateY(6px) scale(.98)}}
+.toy-orbit{position:absolute;left:50%;top:50%;width:78%;aspect-ratio:1;border:3px dashed rgba(200,169,106,.9);border-radius:50%;transform:translate(-50%,-50%);animation:toyOrbit 2.8s linear}
+@keyframes toyOrbit{from{transform:translate(-50%,-50%) rotate(0) scale(.8);opacity:0}25%{opacity:1}to{transform:translate(-50%,-50%) rotate(300deg) scale(1.05);opacity:0}}
+.toy-caption{position:absolute;left:6%;right:6%;bottom:5%;background:rgba(8,12,20,.82);border:1px solid rgba(200,169,106,.7);color:#f2eee5;padding:14px 18px;font-size:22px;text-align:center;border-radius:8px;animation:toyPop .7s ease both}
+.toy-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffd98a;box-shadow:0 0 14px #ffd98a;animation:toySpark 1.8s ease-out 2}
+@keyframes toySpark{0%{transform:translateY(0) scale(0);opacity:0}30%{opacity:1}100%{transform:translateY(300px) scale(1.4);opacity:0}}

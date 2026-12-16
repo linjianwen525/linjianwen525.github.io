@@ -299,16 +299,17 @@ const SpaceActivities = (() => {
                             ev && ev.clientY ? ev.clientY : r.top + r.height / 2, 16);
       storyEl.textContent = storyText(p, toyActive);
       const fx = mount.querySelector("#toy-fx");
+      heroImg.classList.remove("toy-spin","toy-glow","toy-shake","toy-bounce");
       if (fx) {
         fx.innerHTML = "";
         if (toyActive) {
-          const scenes = {earth:["☁","🌧","🌱","🌈"],sun:["☀","✨","🔥"],mercury:["💨","⭐","💨"],venus:["✨","🌟","✨"],mars:["🤖","🔴","⭐"],jupiter:["🌀","⭐","🌀"],saturn:["💍","✨","⭐"],uranus:["❄","⭐","❄"],neptune:["🌊","💨","⭐"]};
-          (scenes[p.id]||["✨","⭐","✨"]).forEach((ch,i)=>{
-            const el=document.createElement("span"); el.className="toy-fx-item"; el.textContent=ch;
-            el.style.left=(18+i*22)+"%"; el.style.animationDelay=(i*0.18)+"s"; fx.appendChild(el);
-          });
-          for(let i=0;i<26;i++){const d=document.createElement("span");d.className="toy-rain";d.style.left=Math.random()*96+"%";d.style.animationDelay=(Math.random()*0.9)+"s";fx.appendChild(d);}
+          const anim = {earth:"toy-bounce",sun:"toy-glow",mercury:"toy-shake",venus:"toy-glow",mars:"toy-bounce",jupiter:"toy-spin",saturn:"toy-spin",uranus:"toy-spin",neptune:"toy-shake"}[p.id]||"toy-bounce";
+          void heroImg.offsetWidth; heroImg.classList.add(anim);
+          const ring=document.createElement("div"); ring.className="toy-orbit"; fx.appendChild(ring);
+          const cap=document.createElement("div"); cap.className="toy-caption"; cap.textContent=storyText(p,true); fx.appendChild(cap);
+          for(let i=0;i<70;i++){const d=document.createElement("span");d.className=p.id==="earth"?"toy-rain":"toy-spark";d.style.left=Math.random()*96+"%";d.style.top=(Math.random()*30)+"%";d.style.animationDelay=(Math.random()*1.2)+"s";fx.appendChild(d);}
           frame.scrollIntoView({behavior:"smooth",block:"center"});
+          setTimeout(()=>heroImg.classList.remove(anim),3200);
         }
       }
       if (toyActive) SpaceAudio.speak(p.toyKey);
