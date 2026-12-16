@@ -487,3 +487,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--brass);out
 .toy-caption{position:absolute;left:6%;right:6%;bottom:5%;background:rgba(8,12,20,.82);border:1px solid rgba(200,169,106,.7);color:#f2eee5;padding:14px 18px;font-size:22px;text-align:center;border-radius:8px;animation:toyPop .7s ease both}
 .toy-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffd98a;box-shadow:0 0 14px #ffd98a;animation:toySpark 1.8s ease-out 2}
 @keyframes toySpark{0%{transform:translateY(0) scale(0);opacity:0}30%{opacity:1}100%{transform:translateY(300px) scale(1.4);opacity:0}}
+
+.toy-caption{pointer-events:auto;font-size:19px;line-height:1.5}
+.toy-q{margin-top:12px;color:#e8c98a;font-weight:700}
+.toy-opts{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.toy-opts button{background:#f2eee5;color:#111;border:0;padding:10px 18px;font-size:17px;border-radius:6px;cursor:pointer}
+.toy-opts button.correct{background:#8fd18a}
+.toy-opts button.wrong{background:#e08a8a}
+.toy-fb{margin-top:8px;color:#ffd98a}

@@ -306,7 +306,16 @@ const SpaceActivities = (() => {
           const anim = {earth:"toy-bounce",sun:"toy-glow",mercury:"toy-shake",venus:"toy-glow",mars:"toy-bounce",jupiter:"toy-spin",saturn:"toy-spin",uranus:"toy-spin",neptune:"toy-shake"}[p.id]||"toy-bounce";
           void heroImg.offsetWidth; heroImg.classList.add(anim);
           const ring=document.createElement("div"); ring.className="toy-orbit"; fx.appendChild(ring);
-          const cap=document.createElement("div"); cap.className="toy-caption"; cap.textContent=storyText(p,true); fx.appendChild(cap);
+          const cap=document.createElement("div"); cap.className="toy-caption";
+          const QS={earth:["地球适合生活靠什么？","水、空气和适宜温度","只有石头"],sun:["太阳为什么发光？","自己燃烧发光","反射月亮光"],mercury:["水星跑得快还是慢？","最快","最慢"],venus:["金星什么时候容易看见？","清晨或傍晚","正午"],mars:["火星是什么颜色？","红色","蓝色"],jupiter:["木星个头怎么样？","最大","最小"],saturn:["土星光环是什么？","冰晶和碎石","彩虹"],uranus:["天王星怎么转？","侧着身子转","倒立转"],neptune:["海王星风大不大？","风很大","没风"]};
+          const qq=QS[p.id]||QS.earth;
+          cap.innerHTML=`<div>${storyText(p,true)}</div><div class="toy-q">${qq[0]}</div><div class="toy-opts"><button type="button" data-ok="1">${qq[1]}</button><button type="button" data-ok="0">${qq[2]}</button></div><div class="toy-fb"></div>`;
+          cap.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+            const fb=cap.querySelector(".toy-fb");
+            if(b.dataset.ok==="1"){fb.textContent="答对啦。";b.classList.add("correct");SpaceAudio.playFanfare();}
+            else{fb.textContent="再想想，选另一个试试。";b.classList.add("wrong");SpaceAudio.playPop();}
+          }));
+          fx.appendChild(cap);
           for(let i=0;i<70;i++){const d=document.createElement("span");d.className=p.id==="earth"?"toy-rain":"toy-spark";d.style.left=Math.random()*96+"%";d.style.top=(Math.random()*30)+"%";d.style.animationDelay=(Math.random()*1.2)+"s";fx.appendChild(d);}
           frame.scrollIntoView({behavior:"smooth",block:"center"});
           setTimeout(()=>heroImg.classList.remove(anim),3200);
