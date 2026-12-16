@@ -516,3 +516,6 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--brass);out
 .read-btn{background:#e8c98a;color:#111;border:0;padding:8px 16px;font-size:16px;border-radius:999px;cursor:pointer;vertical-align:middle}
 
 .daynight-shade{top:0;left:50%;right:auto;width:50%;height:100%;clip-path:none;-webkit-mask-image:radial-gradient(ellipse 132% 62% at 0% 50%,#000 54%,transparent 72%);mask-image:radial-gradient(ellipse 132% 62% at 0% 50%,#000 54%,transparent 72%)}
+
+.toy-real-photo{inset:8% 12%;width:76%;height:76%;object-fit:cover;border-radius:50%;-webkit-mask-image:radial-gradient(ellipse 66% 62% at 50% 50%,#000 54%,transparent 72%);mask-image:radial-gradient(ellipse 66% 62% at 50% 50%,#000 54%,transparent 72%)}
+.toy-credit{top:auto;bottom:16%}
