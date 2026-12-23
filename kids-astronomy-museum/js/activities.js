@@ -324,13 +324,17 @@ const SpaceActivities = (() => {
           neptune:[["海王星什么颜色？","深蓝色","黄色"],["海王星风大不大？","风很大","没风"],["海王星离太阳远，所以？","又冷又暗","又热又亮","四季很快"]]};
           const VARIANTS={earth:[["地球是什么颜色的？","蓝色","红色"],["地球上有水吗？","有","没有"]],sun:[["太阳是什么颜色？","金黄色","蓝色"],["白天谁给我们光？","太阳","月亮"]],mercury:[["水星离太阳近还是远？","最近","最远"],["水星热不热？","很热","很冷"]],venus:[["金星亮不亮？","很亮","不亮"],["金星又叫什么？","启明星","北极星"]],mars:[["火星车在哪里？","火星上","月亮上"],["火星冷不冷？","冷","热"]],jupiter:[["木星有大红斑吗？","有","没有"],["木星比地球大吗？","大很多","小"]],saturn:[["土星光环漂亮吗？","漂亮","没有光环"],["土星能浮在水上吗？","很轻","很重"]],uranus:[["天王星是蓝色的吗？","是","不是"],["天王星远不远？","很远","很近"]],neptune:[["海王星风大吗？","很大","没风"],["海王星最远吗？","最远","最近"]]};
           const qbank=(QS[p.id]||QS.earth)[T-1]; const allQ=[qbank,...(VARIANTS[p.id]||[])]; const qq=allQ[toyAnsweredCount(p.id)%allQ.length];
-          cap.innerHTML=`<div>${storyText(p,true)}</div><div class="toy-q">${qq[0]}</div><div class="toy-opts"><button type="button" data-ok="1">${qq[1]}</button><button type="button" data-ok="0">${qq[2]}</button>${qq[3]?`<button type="button" data-ok="0">${qq[3]}</button>`:""}</div><div class="toy-fb"></div>`;
-          cap.querySelectorAll("button").forEach(b=>b.addEventListener("click",(ev)=>{
-            ev.stopPropagation();
-            const fb=cap.querySelector(".toy-fb");
-            if(b.dataset.ok==="1"){toyCounts[p.id]=(toyCounts[p.id]||0)+1; localStorage.setItem("toy-counts",JSON.stringify(toyCounts));fb.innerHTML='<span class="toy-result ok">✓ 答对啦</span>';b.classList.add("correct");cap.querySelectorAll("button").forEach(x=>x.disabled=true);SpaceAudio.playFanfare();SpaceAudio.speak("答对啦。"+qq[1]+"。",{force:true});ctxApi.burstParticles(innerWidth/2,innerHeight/2,26);setTimeout(()=>{fx.innerHTML="";},3400);}
-            else{fb.innerHTML='<span class="toy-result no">✕ 答错啦，再选一次</span>';b.classList.add("wrong");b.disabled=true;SpaceAudio.playPop();SpaceAudio.speak("答错啦，再选一次。",{force:true});}
-          }));
+          const renderQuiz=()=>{
+            cap.innerHTML=`<button type="button" class="toy-close" aria-label="关掉">✕</button><div>${storyText(p,true)}</div><div class="toy-q">${qq[0]}</div><div class="toy-opts"><button type="button" data-ok="1">${qq[1]}</button><button type="button" data-ok="0">${qq[2]}</button>${qq[3]?`<button type="button" data-ok="0">${qq[3]}</button>`:""}</div><div class="toy-fb"></div>`;
+            cap.querySelector(".toy-close").addEventListener("click",(ev)=>{ev.stopPropagation();fx.innerHTML="";});
+            cap.querySelectorAll(".toy-opts button").forEach(b=>b.addEventListener("click",(ev)=>{
+              ev.stopPropagation();
+              const fb=cap.querySelector(".toy-fb");
+              if(b.dataset.ok==="1"){toyCounts[p.id]=(toyCounts[p.id]||0)+1; localStorage.setItem("toy-counts",JSON.stringify(toyCounts));fb.innerHTML='<span class="toy-result ok">✓ 答对啦</span>';b.classList.add("correct");cap.querySelectorAll(".toy-opts button").forEach(x=>x.disabled=true);SpaceAudio.playFanfare();SpaceAudio.speak("答对啦。"+qq[1]+"。",{force:true});ctxApi.burstParticles(innerWidth/2,innerHeight/2,26);setTimeout(()=>{fx.innerHTML="";},2000);}
+              else{fb.innerHTML='<span class="toy-result no">✕ 答错啦，再试一次</span>';b.classList.add("wrong");cap.querySelectorAll(".toy-opts button").forEach(x=>x.disabled=true);SpaceAudio.playPop();SpaceAudio.speak("答错啦，再试一次。",{force:true});setTimeout(()=>{if(!cap.isConnected)return;cap.remove();fx.appendChild(cap);renderQuiz();},1600);}
+            }));
+          };
+          renderQuiz();
           fx.appendChild(cap);
           setTimeout(()=>SpaceAudio.speak(qq[0]+"。第一个，"+qq[1]+"。第二个，"+qq[2]+(qq[3]?"。第三个，"+qq[3]:""),{force:true}),700);
           for(let i=0;i<70;i++){const d=document.createElement("span");d.className=p.id==="earth"?"toy-rain":"toy-spark";d.style.left=Math.random()*96+"%";d.style.top=(Math.random()*30)+"%";d.style.animationDelay=(Math.random()*1.2)+"s";fx.appendChild(d);}
